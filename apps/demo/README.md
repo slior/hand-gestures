@@ -1,9 +1,10 @@
 # handler-demo
 
-Private demo app for `hand-gestures`, never published. Two pages:
+Private demo app for `hand-gestures`, never published. Three pages:
 
 - **Playground** (`/`): tune and inspect gestures, record test fixtures.
 - **Drawing** (`/draw.html`): an air-drawing app built only on the library's public API.
+- **Shaper** (`/shaper.html`): place, move, resize, rotate, fill and connect shapes by hand.
 
 ```sh
 nvm use            # Node 24
@@ -52,12 +53,37 @@ Keyboard: Ctrl/⌘+Z undo, `0` resets the view, `H` toggles the help panel. The 
 outer 10% maps outside the screen, so the screen edges are reachable without leaving the
 camera's view.
 
+## Shaper
+
+Pick a tool from the palette on the left with a pinch tap (pinch and release within about 0.6 s, holding still), then use it on the
+canvas. The cursor sits between the thumb and index fingertips (where a pinch lands) and shows the active tool: arrow (Select), plus
+(shapes and lines), brush (Fill) and eraser.
+
+| Tool or gesture                                   | Action                                           |
+| ------------------------------------------------- | ------------------------------------------------ |
+| Select, pinch on a shape                          | Select it (pinch tap empty canvas to deselect).  |
+| Rectangle, rounded rectangle, circle, ellipse     | Pinch tap to place one; the tool stays active.   |
+| Fill (or a color swatch), pinch tap a shape       | Fill it with the chosen color.                   |
+| Eraser, pinch tap a shape or line                 | Delete it; a shape's lines go with it.           |
+| Line, arrow, double arrow                         | Pinch on a shape, drag to another shape, let go. |
+| Select + selected shape, index and middle fingers | Held together: move the shape.                   |
+| Select + selected shape, pinch with both hands    | Resize (width and height separately) and rotate. |
+
+Every action (picking a tool or color, placing, selecting, filling, erasing, starting and
+connecting a line, moving, resizing, undo, redo) shows a short message in a light blue box at
+the bottom that fades out slowly; errors show in red. A line released off a shape shows an
+error and disappears. Rotation ignores turns under 5°
+and snaps to straight angles within 5°. The mouse works too: click the palette, click the canvas
+(acts as a pinch tap), and drag between shapes with a line tool. Taps and line ends within about
+24 px of a shape count as on it, since aiming by hand is imprecise. Keyboard: Esc back to Select, Ctrl/⌘+Z undo, Ctrl/⌘+Y redo, `H`
+toggles the help panel. Save PNG saves the diagram on a white background.
+
 ## Scripts
 
 ```sh
 npm run dev -w handler-demo         # dev server (the library is aliased to its source)
-npm test -w handler-demo            # unit tests: drawing model, view math, dwell, recorder
-npm run build -w handler-demo       # production build of both pages
+npm test -w handler-demo            # unit tests: drawing model, view math, dwell, recorder, Shaper
+npm run build -w handler-demo       # production build of all pages
 npm run build:dist -w handler-demo  # build against the library's dist output (packaging check)
 npm run preview -w handler-demo     # serve the production build
 ```

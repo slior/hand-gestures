@@ -22,12 +22,14 @@ export default defineConfig({
         ],
   },
   server: { port: 5173 },
-  // Two pages: the gesture playground (index.html) and the drawing app (draw.html).
+  // Three pages: the gesture playground (index.html), the drawing app (draw.html) and
+  // Shaper (shaper.html).
   build: {
     rollupOptions: {
       input: {
         main: fileURLToPath(new URL('index.html', import.meta.url)),
         draw: fileURLToPath(new URL('draw.html', import.meta.url)),
+        shaper: fileURLToPath(new URL('shaper.html', import.meta.url)),
       },
     },
   },

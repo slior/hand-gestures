@@ -151,6 +151,14 @@ function renderHands(hands: readonly Hand[]): void {
         `pinch: ${f.pinchDistance.toFixed(2)}`,
         `index curl: ${f.fingers.index.curl.toFixed(2)}`,
         `thumb: bend ${deg(thumb.bend)}, reach ${thumb.reach.toFixed(2)}`,
+        // Index-middle tip distance: the drawing app's eraser needs the fingers together.
+        `index-middle spread: ${(
+          Math.hypot(
+            f.fingers.index.tip.x - f.fingers.middle.tip.x,
+            f.fingers.index.tip.y - f.fingers.middle.tip.y,
+            f.fingers.index.tip.z - f.fingers.middle.tip.z,
+          ) / f.handScale
+        ).toFixed(2)}`,
       ].join('\n');
       return li;
     }),

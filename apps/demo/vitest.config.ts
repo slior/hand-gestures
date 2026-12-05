@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
-// Unit tests for the demo's pure logic (drawing model, view math, dwell, recorder).
+// Unit tests for the demo's pure logic (drawing model, view math, dwell, recorder, Shaper).
 export default defineConfig({
   resolve: {
     alias: [

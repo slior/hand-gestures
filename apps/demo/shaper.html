@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>hand-gestures Shaper</title>
+  </head>
+  <body class="shaper">
+    <canvas id="board" role="img" aria-label="Diagram"></canvas>
+    <canvas id="cursors" aria-hidden="true"></canvas>
+
+    <nav class="tools" id="tools" aria-label="Tools">
+      <button type="button" id="toggle" class="primary">Start camera</button>
+      <div class="group" id="tool-buttons" role="group" aria-label="Tools"></div>
+      <div class="group swatches" id="swatches" role="group" aria-label="Fill colors"></div>
+      <button type="button" data-action="save" class="wide">Save PNG</button>
+      <div class="links"><a href="./">Playground</a> <a href="./draw.html">Drawing</a></div>
+    </nav>
+
+    <aside class="help" id="help">
+      <strong>Gestures</strong>
+      <ul>
+        <li>
+          <b>Pinch tap</b> (pinch and release within about half a second, holding still): pick a
+          tool or color, then use it on the canvas.
+        </li>
+        <li><b>Select</b>: pinch on a shape to select it; pinch tap empty canvas to deselect.</li>
+        <li><b>Shapes</b>: pinch tap to place one.</li>
+        <li>
+          <b>Fill</b>: pinch tap a shape to fill it. <b>Eraser</b>: pinch tap a shape or line.
+        </li>
+        <li><b>Lines</b>: pinch on a shape, drag to another shape, and let go.</li>
+        <li>
+          With <b>Select</b> and a selected shape: <b>index and middle fingers together</b> move it;
+          <b>pinch with both hands</b> to resize and rotate it.
+        </li>
+      </ul>
+      <p class="note">
+        Keyboard: Esc back to Select, Ctrl/⌘+Z undo, Ctrl/⌘+Y redo, H hides this help.
+      </p>
+    </aside>
+
+    <div class="toast" id="toast" role="status" hidden></div>
+    <p class="placeholder" id="placeholder">
+      Press “Start camera”, then point with one finger. Video stays on this device.
+    </p>
+
+    <div class="preview" id="preview">
+      <video id="video" muted playsinline autoplay></video>
+      <canvas id="preview-overlay"></canvas>
+    </div>
+
+    <script type="module" src="/src/shaper/main.ts"></script>
+  </body>
+</html>

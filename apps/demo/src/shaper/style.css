@@ -1,0 +1,180 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  --accent: #2f7de1;
+  --muted: #6b7280;
+}
+html,
+body.shaper {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: white;
+}
+#board,
+#cursors {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+}
+#cursors {
+  pointer-events: none;
+  z-index: 3;
+}
+.tools {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  bottom: 0.75rem;
+  width: 7.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  box-sizing: border-box;
+  overflow-y: auto;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+  z-index: 2;
+}
+.tools button {
+  font: inherit;
+  font-size: 0.85rem;
+  border-radius: 8px;
+  border: 1px solid #d0d4da;
+  background: white;
+  color: #111827;
+  cursor: pointer;
+}
+.tools button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: white;
+}
+.tools .wide {
+  padding: 0.5rem;
+}
+.group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+}
+.group button {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.group button[aria-pressed='true'] {
+  background: #dbeafe;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.swatches {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+.swatches button {
+  border-radius: 50%;
+  border: 2px solid white;
+  box-shadow: 0 0 0 1px #c8ccd2;
+}
+.swatches button[aria-pressed='true'] {
+  box-shadow: 0 0 0 3px #111827;
+}
+.links {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.8rem;
+}
+.links a {
+  color: var(--muted);
+}
+.help {
+  position: fixed;
+  left: 9rem;
+  bottom: 0.75rem;
+  max-width: 22rem;
+  padding: 0.6rem 0.8rem;
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 10px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+  font-size: 0.85rem;
+  z-index: 2;
+}
+.help ul {
+  margin: 0.3rem 0;
+  padding-left: 1.1rem;
+}
+.note {
+  color: var(--muted);
+  font-size: 0.8rem;
+  margin: 0.2rem 0;
+}
+.preview {
+  position: fixed;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  width: 240px;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #111;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
+  z-index: 2;
+}
+.preview video,
+.preview canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.preview video {
+  object-fit: fill;
+  transform: scaleX(-1);
+}
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 1.5rem;
+  translate: -50% 0;
+  padding: 0.8rem 1.2rem;
+  background: #222;
+  color: white;
+  border-radius: 10px;
+  z-index: 4;
+  text-align: center;
+  pointer-events: none;
+}
+.toast {
+  /* Fades out slowly; FADE_MS in main.ts matches this duration. */
+  transition: opacity 1.2s ease;
+  opacity: 1;
+  background: #dbeafe;
+  color: #1e3a8a;
+  border: 1px solid #93c5fd;
+  box-shadow: 0 2px 10px rgba(30, 58, 138, 0.15);
+}
+.toast.fade {
+  opacity: 0;
+}
+.toast.error {
+  background: #b91c1c;
+  color: white;
+  border-color: #b91c1c;
+}
+.placeholder {
+  position: fixed;
+  top: 45%;
+  width: 100%;
+  text-align: center;
+  color: var(--muted);
+  margin: 0;
+}
+[hidden] {
+  display: none !important;
+}
