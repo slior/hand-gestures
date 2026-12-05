@@ -9,5 +9,5 @@
       "hand-gestures/debug": ["../../packages/hand-gestures/src/debug/index.ts"]
     }
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "test", "vite.config.ts", "vitest.config.ts"]
 }

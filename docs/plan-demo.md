@@ -1,6 +1,6 @@
 # Implementation plan: demo app (`apps/demo`)
 
-Status: draft for review. Not started. Depends on library milestones noted below.
+Status: D0, D1 and D2 implemented (see [apps/demo/README.md](../apps/demo/README.md)); D3 not started.
 
 The demo is a private Vite app that imports the library **by package name only**, exactly
 like an external consumer ([ADR-0002](adrs/0002-monorepo-npm-workspaces.md)). It lives in `apps/demo`; later demo apps can be

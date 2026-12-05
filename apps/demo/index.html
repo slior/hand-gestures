@@ -3,11 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>hand-gestures demo</title>
+    <title>hand-gestures playground</title>
   </head>
   <body>
     <header>
       <h1>hand-gestures</h1>
+      <nav><a href="./" aria-current="page">Playground</a> <a href="./draw.html">Drawing</a></nav>
       <button id="toggle" type="button">Start camera</button>
       <span id="status" role="status">idle</span>
     </header>
@@ -22,11 +23,27 @@
       <aside>
         <h2>Stats</h2>
         <dl id="stats"></dl>
-        <h2>Tuning</h2>
-        <form id="tuning" class="tuning"></form>
         <h2>Hands</h2>
         <ul id="hands"></ul>
+        <details open>
+          <summary><h2>Gesture tuning</h2></summary>
+          <form id="tuning" class="tuning"></form>
+        </details>
+        <details>
+          <summary><h2>Smoothing</h2></summary>
+          <form id="smoothing" class="tuning"></form>
+          <p class="note">Smoothing is fixed per handler, so changing it restarts tracking.</p>
+        </details>
+        <details>
+          <summary><h2>Record fixture</h2></summary>
+          <div class="record">
+            <input id="rec-description" type="text" placeholder="What the recording shows" />
+            <button id="rec-toggle" type="button" disabled>Record</button>
+            <span id="rec-status" class="note">Start the camera first.</span>
+          </div>
+        </details>
         <h2>Events</h2>
+        <fieldset id="filters" class="filters"><legend>Show</legend></fieldset>
         <ol id="log"></ol>
       </aside>
     </main>

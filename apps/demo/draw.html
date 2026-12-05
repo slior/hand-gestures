@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>hand-gestures drawing</title>
+  </head>
+  <body class="draw">
+    <canvas id="ink" role="img" aria-label="Drawing"></canvas>
+    <canvas id="cursors" aria-hidden="true"></canvas>
+
+    <div class="toolbar" id="toolbar">
+      <a class="brand" href="./">← Playground</a>
+      <div class="palette" id="palette" role="group" aria-label="Colors"></div>
+      <button type="button" data-dwell data-action="undo" id="undo">Undo</button>
+      <button type="button" data-dwell data-action="save">Save PNG</button>
+      <button type="button" data-dwell data-action="clear">Clear</button>
+      <label class="option"><input type="checkbox" id="pressure" checked /> pressure</label>
+      <button type="button" id="toggle" class="primary">Start camera</button>
+    </div>
+
+    <aside class="help" id="help">
+      <strong>Gestures</strong>
+      <ul>
+        <li><b>Point</b> one finger: move the cursor. Hover a button to press it.</li>
+        <li><b>Pinch</b> and move: draw.</li>
+        <li><b>Index and middle fingers held together</b>: eraser.</li>
+        <li><b>Pinch with both hands</b>: zoom, rotate and pan.</li>
+        <li><b>Pinky up</b>, other fingers curled, for 1 s: clear (keep holding to confirm).</li>
+      </ul>
+      <p class="note">
+        Save PNG saves what is on screen. Keyboard: Ctrl/⌘+Z undo, 0 resets the view, H hides this
+        help.
+      </p>
+    </aside>
+
+    <div class="confirm" id="confirm" hidden>
+      <p>Clear the canvas?</p>
+      <p class="note">Keep your pinky up to confirm, lower it to cancel.</p>
+      <progress id="confirm-progress" max="1" value="0"></progress>
+    </div>
+    <div class="toast" id="toast" role="status" hidden></div>
+    <p class="placeholder" id="placeholder">
+      Press “Start camera”, then point with one finger. Video stays on this device.
+    </p>
+
+    <div class="preview" id="preview">
+      <video id="video" muted playsinline autoplay></video>
+      <canvas id="preview-overlay"></canvas>
+    </div>
+
+    <script type="module" src="/src/draw/main.ts"></script>
+  </body>
+</html>
