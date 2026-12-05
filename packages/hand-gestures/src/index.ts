@@ -1,5 +1,17 @@
 // hand-gestures: public entry point. See docs/architecture.md.
 
+export { createHandler } from './handler';
+export type { Handler, HandlerOptions } from './handler';
+export type { VideoInput } from './video-source';
+export type {
+  FrameCallback,
+  FrameScheduler,
+  FrameSchedulerFactory,
+  FrameSchedulerOptions,
+} from './scheduler';
+export type { SmoothingOptions } from './pipeline/one-euro';
+export type { FrameProcessorOptions } from './pipeline/processor';
+
 export { Emitter } from './emitter';
 export type { EmitterOptions, Listener, ListenerErrorHandler, Unsubscribe } from './emitter';
 
@@ -51,4 +63,5 @@ export type {
   RawHand,
   StatusChangeEvent,
   TrackerInput,
+  TwoHandFeatures,
 } from './types';

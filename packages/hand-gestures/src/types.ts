@@ -36,17 +36,21 @@ export interface FingerFeatures {
   readonly curl: number;
   /** Fingertip position. */
   readonly tip: Landmark;
+  /** Fingertip velocity in normalized units per second. */
+  readonly tipVelocity: Point3;
 }
 
 /**
- * Measurements derived from a hand's landmarks (computed by the pipeline, milestone M2).
- * Distances are in hand-scale units: divided by {@link HandFeatures.handScale}.
+ * Measurements derived from a hand's (smoothed) landmarks. Positions are in library
+ * coordinates; `pinchDistance` is in hand-scale units (divided by `handScale`).
  */
 export interface HandFeatures {
   /** Hand size in normalized image units (wrist to middle-finger MCP). */
   readonly handScale: number;
   /** Center of the palm. */
   readonly palmCenter: Landmark;
+  /** Palm velocity in normalized units per second. */
+  readonly palmVelocity: Point3;
   /** Thumb tip to index tip distance in hand-scale units. Small means pinching. */
   readonly pinchDistance: number;
   /** Per-finger state. */
@@ -69,12 +73,26 @@ export interface Hand {
   readonly features?: HandFeatures;
 }
 
+/** Measurements relating two hands in the same frame. */
+export interface TwoHandFeatures {
+  /** Ids of the two hands, left one on screen first. */
+  readonly handIds: readonly [string, string];
+  /** Distance between the palm centers, normalized units. */
+  readonly distance: number;
+  /** Direction from the first palm to the second, radians (image coordinates, `y` down). */
+  readonly angle: number;
+  /** Point halfway between the palm centers. */
+  readonly midpoint: Landmark;
+}
+
 /** All hands seen in one processed video frame. */
 export interface HandFrame {
   /** Frame time in milliseconds (same clock as `performance.now()`). */
   readonly timestamp: number;
-  /** Hands in view, at most two. */
+  /** Hands in view, ordered by id. Hands briefly lost (within the grace period) are omitted. */
   readonly hands: readonly Hand[];
+  /** Two-hand measurements when exactly two hands are in view. */
+  readonly pair?: TwoHandFeatures;
 }
 
 /** Image sources a tracker can read a frame from. */

@@ -57,7 +57,7 @@ export function syntheticHand(options: SyntheticHandOptions = {}): RawHand {
     let y = wrist.y + baseY[finger] * size;
     const isCurled = curled.includes(finger);
     for (const [k, index] of chain.entries()) {
-      points[index] = { x, y, z: isCurled ? -0.02 * k : 0 };
+      points[index] = { x, y, z: isCurled ? -0.1 * k * size : 0 };
       const len = segment[finger] * size;
       if (finger === 'thumb') {
         // Thumb points outward and up; when curled it crosses toward the palm.
