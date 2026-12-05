@@ -1,5 +1,5 @@
 {
-  "name": "handler-gestures",
+  "name": "hand-gestures",
   "version": "0.0.0",
   "description": "Framework-agnostic hand-gesture recognition for the browser: start it on a video stream and subscribe to typed gesture events (pinch, point, two-finger, two-hand zoom, ...).",
   "keywords": [
@@ -16,40 +16,20 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "import": {
-        "types": "./dist/index.d.mts",
-        "default": "./dist/index.mjs"
-      },
-      "require": {
-        "types": "./dist/index.d.cts",
-        "default": "./dist/index.cjs"
-      }
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
     },
     "./mediapipe": {
-      "import": {
-        "types": "./dist/mediapipe.d.mts",
-        "default": "./dist/mediapipe.mjs"
-      },
-      "require": {
-        "types": "./dist/mediapipe.d.cts",
-        "default": "./dist/mediapipe.cjs"
-      }
+      "types": "./dist/mediapipe.d.ts",
+      "default": "./dist/mediapipe.js"
     },
     "./debug": {
-      "import": {
-        "types": "./dist/debug.d.mts",
-        "default": "./dist/debug.mjs"
-      },
-      "require": {
-        "types": "./dist/debug.d.cts",
-        "default": "./dist/debug.cjs"
-      }
+      "types": "./dist/debug.d.ts",
+      "default": "./dist/debug.js"
     },
     "./package.json": "./package.json"
   },
-  "main": "./dist/index.cjs",
-  "module": "./dist/index.mjs",
-  "types": "./dist/index.d.cts",
+  "types": "./dist/index.d.ts",
   "files": [
     "dist",
     "README.md",
@@ -61,7 +41,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
-    "check:package": "publint && attw --pack . --profile node16"
+    "check:package": "publint && attw --pack . --profile esm-only"
   },
   "peerDependencies": {
     "@mediapipe/tasks-vision": "^1.3.0"

@@ -6,14 +6,14 @@ import { defineConfig } from 'vite';
 // rebuild; `vite build` uses the same alias. Run `npm run build:lib` and drop the alias to
 // test against the published dist output. See docs/plan-demo.md.
 const lib = (p: string) =>
-  fileURLToPath(new URL(`../../packages/handler/src/${p}`, import.meta.url));
+  fileURLToPath(new URL(`../../packages/hand-gestures/src/${p}`, import.meta.url));
 
 export default defineConfig({
   resolve: {
     alias: [
-      { find: /^handler-gestures\/mediapipe$/, replacement: lib('mediapipe/index.ts') },
-      { find: /^handler-gestures\/debug$/, replacement: lib('debug/index.ts') },
-      { find: /^handler-gestures$/, replacement: lib('index.ts') },
+      { find: /^hand-gestures\/mediapipe$/, replacement: lib('mediapipe/index.ts') },
+      { find: /^hand-gestures\/debug$/, replacement: lib('debug/index.ts') },
+      { find: /^hand-gestures$/, replacement: lib('index.ts') },
     ],
   },
   server: { port: 5173 },

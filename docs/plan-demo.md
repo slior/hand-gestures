@@ -3,12 +3,12 @@
 Status: draft for review. Not started. Depends on library milestones noted below.
 
 The demo is a private Vite app that imports the library **by package name only**, exactly
-like an external consumer (ADR-0002). It lives in `apps/demo`; later demo apps can be
+like an external consumer ([ADR-0002](adrs/0002-monorepo-npm-workspaces.md)). It lives in `apps/demo`; later demo apps can be
 siblings (`apps/paint`, ...), or pages inside this app, whichever we prefer when we get there.
 
 ## D0. Shell (needs library M0)
 
-- Vite + TypeScript, no UI framework (ADR-0012, proposed).
+- Vite + TypeScript, no UI framework ([ADR-0012](adrs/0012-demo-app-stack.md)).
 - Layout: mirrored video preview, a canvas layer for overlays, a side panel.
 - "Start camera" button (camera permission must come from a user action), status line,
   error display for denied permission / no camera / unsupported browser.
@@ -23,7 +23,7 @@ The main tool for building and tuning the library.
 - Live event log with filters per event type.
 - Tuning panel: smoothing and recognizer thresholds bound to `createHandler` options.
 - **Record and export** landmark sequences as JSON fixtures for library tests
-  (`packages/handler/test/fixtures`). This closes the loop between demo and tests.
+  (`packages/hand-gestures/test/fixtures`). This closes the loop between demo and tests.
 
 ## D2. Drawing app (needs library M4)
 
@@ -48,4 +48,4 @@ script, or served from the CDN).
 
 ## Out of scope for the demo
 
-Any Three.js scene; the solar-system demo is explicitly not being ported.
+3D scenes (for example Three.js) are out of scope for the first demos.

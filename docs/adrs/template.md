@@ -1,6 +1,8 @@
 # ADR-NNNN: Title
 
 - Status: Proposed
+- Assumes: [ADR-NNNN](./NNNN-title.md), ... or none
+- Supersedes: [ADR-NNNN](./NNNN-title.md), ... or none
 - Date: YYYY-MM-DD
 
 ## Context

@@ -1,6 +1,8 @@
 # ADR-0013: TypeScript strict, ESLint and Prettier
 
-- Status: Proposed
+- Status: Accepted
+- Assumes: [ADR-0002](./0002-monorepo-npm-workspaces.md)
+- Supersedes: none
 - Date: 2026-12-05
 
 ## Context

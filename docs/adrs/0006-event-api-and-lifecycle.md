@@ -1,12 +1,17 @@
 # ADR-0006: Instance-based API with explicit lifecycle and a typed event emitter
 
-- Status: Proposed
+- Status: Accepted
+- Assumes: [ADR-0004](./0004-tracker-adapter.md)
+- Supersedes: none
 - Date: 2026-12-05
 
 ## Context
 
-Lior wants the library to be "activated" and then emit events. The reference repo used a
-global pub/sub singleton and started the camera on import.
+The library must be explicitly activated by the host app and then report gestures as
+events. It must be safe to import anywhere (including SSR builds and tests), work with any UI
+framework, allow more than one instance on a page, and release the camera and model cleanly.
+Common shortcuts in hand-tracking examples, such as a global pub/sub singleton or starting the
+camera at import time, break these requirements.
 
 ## Decision
 

@@ -1,12 +1,18 @@
 # ADR-0007: Normalized, mirrored coordinates and real-world handedness
 
-- Status: Proposed
+- Status: Accepted
+- Assumes: [ADR-0003](./0003-hand-tracking-runtime.md)
+- Supersedes: none
 - Date: 2026-12-05
 
 ## Context
 
-Apps should not care about video resolution or mirroring. The reference repo mixed pixel
-coordinates, manual `1920 - x` flips and canvas transforms.
+Apps should not care about video resolution or mirroring. The tracker reports landmarks
+normalized to the input image, which is not what the user sees: front-camera previews are
+usually mirrored, the displayed video is often cropped or scaled with `object-fit`, and the
+"handedness" label depends on whether the input was mirrored. If each app handles this itself,
+the result is scattered pixel math and hard-coded flips (`width - x`) that break when the
+resolution or layout changes.
 
 ## Decision
 

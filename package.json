@@ -8,19 +8,19 @@
     "apps/*"
   ],
   "engines": {
-    "node": ">=20.19",
+    "node": ">=22.14",
     "npm": ">=11"
   },
   "scripts": {
     "build": "npm run build --workspaces --if-present",
-    "build:lib": "npm run build -w handler-gestures",
+    "build:lib": "npm run build -w hand-gestures",
     "dev": "npm run dev -w handler-demo",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check:package": "npm run check:package -w handler-gestures",
+    "check:package": "npm run check:package -w hand-gestures",
     "changeset": "changeset",
     "version-packages": "changeset version",
     "release": "npm run build:lib && npm run check:package && changeset publish"

@@ -1,14 +1,14 @@
-# handler-gestures
+# hand-gestures
 
-> Working name. Not published yet. The final package name is an open question (see the repo README).
+> Not published to npm yet.
 
 Framework-agnostic hand-gesture recognition for the browser. Start it on a webcam
 `<video>`, then subscribe to typed gesture events.
 
 ```ts
 // Target API (not implemented yet, see docs/plan-library.md)
-import { createHandler } from 'handler-gestures';
-import { createMediaPipeTracker } from 'handler-gestures/mediapipe';
+import { createHandler } from 'hand-gestures';
+import { createMediaPipeTracker } from 'hand-gestures/mediapipe';
 
 const handler = createHandler({ tracker: createMediaPipeTracker() });
 
@@ -24,7 +24,7 @@ handler.stop();
 ## Install (once published)
 
 ```sh
-npm install handler-gestures @mediapipe/tasks-vision
+npm install hand-gestures @mediapipe/tasks-vision
 ```
 
 `@mediapipe/tasks-vision` is a peer dependency so your app controls its version and

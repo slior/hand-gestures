@@ -1,6 +1,8 @@
 # ADR-0004: Tracker adapter interface; MediaPipe as an optional-peer subpath
 
-- Status: Proposed
+- Status: Accepted
+- Assumes: [ADR-0003](./0003-hand-tracking-runtime.md)
+- Supersedes: none
 - Date: 2026-12-05
 
 ## Context
@@ -13,7 +15,7 @@ replaceable, and the core package to have no heavy runtime dependency.
 Define a small `HandTracker` interface in the core:
 `init(): Promise<void>`, `detect(frame, timestampMs): RawHand[]` (sync or async),
 `dispose(): void`. The default implementation `createMediaPipeTracker()` lives in the
-`handler-gestures/mediapipe` subpath and lazily `import()`s `@mediapipe/tasks-vision`, which is
+`hand-gestures/mediapipe` subpath and lazily `import()`s `@mediapipe/tasks-vision`, which is
 an **optional peer dependency**. A `ReplayTracker` feeds recorded fixtures in tests and demos.
 
 ## Alternatives considered

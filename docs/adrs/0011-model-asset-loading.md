@@ -1,6 +1,8 @@
 # ADR-0011: Model and WASM asset loading: CDN by default, self-hostable
 
-- Status: Proposed
+- Status: Accepted
+- Assumes: [ADR-0003](./0003-hand-tracking-runtime.md), [ADR-0004](./0004-tracker-adapter.md)
+- Supersedes: none
 - Date: 2026-12-05
 
 ## Context

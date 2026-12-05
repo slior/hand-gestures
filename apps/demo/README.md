@@ -1,6 +1,6 @@
 # handler-demo
 
-Private demo app for `handler-gestures`. Never published.
+Private demo app for `hand-gestures`. Never published.
 
 ```sh
 npm install        # from the repo root

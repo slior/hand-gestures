@@ -1,6 +1,8 @@
 # ADR-0012: Demo app: Vite + vanilla TypeScript, consuming the package by name
 
-- Status: Proposed (needs Lior's confirmation)
+- Status: Accepted
+- Assumes: [ADR-0002](./0002-monorepo-npm-workspaces.md)
+- Supersedes: none
 - Date: 2026-12-05
 
 ## Context
@@ -12,7 +14,7 @@ help tune gestures. It must not hide packaging problems.
 
 - **Vite** dev server and build, **vanilla TypeScript**, no UI framework; Canvas 2D for
   drawing.
-- Imports `handler-gestures` (and subpaths) by name. In dev, a Vite alias points to the
+- Imports `hand-gestures` (and subpaths) by name. In dev, a Vite alias points to the
   library source for hot reload; a separate check builds against `dist`.
 
 ## Alternatives considered

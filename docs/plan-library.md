@@ -1,14 +1,14 @@
-# Implementation plan: library (`packages/handler`)
+# Implementation plan: library (`packages/hand-gestures`)
 
 Status: draft for review. Not started. Read with [architecture.md](./architecture.md).
 Each milestone ends in a working, tested state and a changeset.
 
-## M0. Tooling ready (after open questions are answered)
+## M0. Tooling ready
 
-- Confirm tracking model, build tool, test framework, package name and license
-  (ADR-0003, ADR-0008, ADR-0009, ADR-0012; name and license are open questions in the README).
+- Decisions confirmed: HandLandmarker, tsdown ESM-only, Vitest, `hand-gestures`, MIT
+  ([ADR-0003](adrs/0003-hand-tracking-runtime.md), [ADR-0008](adrs/0008-build-tooling.md), [ADR-0009](adrs/0009-testing-strategy.md), [ADR-0012](adrs/0012-demo-app-stack.md)).
 - `npm install` at the root; commit `package-lock.json`.
-- Verify the empty build: `npm run build:lib` produces `dist/{index,mediapipe,debug}.{mjs,cjs,d.mts,d.cts}`;
+- Verify the empty build: `npm run build:lib` produces `dist/{index,mediapipe,debug}.{js,d.ts}`;
   `npm run check:package` passes publint and attw.
 - CI (GitHub Actions, only once a remote exists): install, lint, typecheck, test, build,
   package checks, on Node 20 and 24.
@@ -24,7 +24,7 @@ Each milestone ends in a working, tested state and a changeset.
 - `src/geometry.ts`: vector ops, distance (correct 3D), angles, landmark index constants
   (`WRIST`, `THUMB_TIP`, ...), finger chains.
 - `src/testing/replay-tracker.ts`: a `HandTracker` that replays a recorded fixture with
-  timestamps. Used by all later tests; consider exposing as `handler-gestures/testing`.
+  timestamps. Used by all later tests; consider exposing as `hand-gestures/testing`.
 
 **Done when:** unit tests for emitter and geometry pass; replay tracker drives a fake loop.
 
@@ -77,7 +77,7 @@ threshold (must not flicker), hand loss mid-gesture (must emit `...end`).
 ## M5. Extensibility and debug overlay
 
 - `defineRecognizer()` and `handler.use(recognizer)`; typed custom events via generics.
-- `handler-gestures/debug`: `createDebugOverlay(handler, canvas)` draws landmarks, ids,
+- `hand-gestures/debug`: `createDebugOverlay(handler, canvas)` draws landmarks, ids,
   current pose and active gestures. Not imported by the core.
 - `toElement()` coordinate helper with `cover`/`contain`.
 
@@ -86,7 +86,7 @@ threshold (must not flicker), hand loss mid-gesture (must emit `...end`).
 - Package README: install, quick start, event reference, options, self-hosting assets,
   privacy, browser support, troubleshooting (permissions, HTTPS).
 - TSDoc on all exports; optional generated API reference (TypeDoc) later.
-- Changeset for `0.1.0`; `npm run release` from CI only after Lior approves publishing.
+- Changeset for `0.1.0`; `npm run release` from CI only after Lior approves publishing (publishing is on hold for now).
 
 ## Later (v1.x)
 

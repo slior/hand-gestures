@@ -7,8 +7,8 @@ export default defineConfig({
     mediapipe: 'src/mediapipe/index.ts',
     debug: 'src/debug/index.ts',
   },
-  format: ['esm', 'cjs'],
-  fixedExtension: true, // .mjs / .cjs + .d.mts / .d.cts, independent of "type"
+  format: ['esm'], // ESM only (ADR-0008); package is "type": "module" so output is .js + .d.ts
+  fixedExtension: false,
   dts: true,
   sourcemap: true,
   clean: true,

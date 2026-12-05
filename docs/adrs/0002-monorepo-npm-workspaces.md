@@ -1,6 +1,8 @@
 # ADR-0002: Monorepo with npm workspaces separating library and demo
 
 - Status: Accepted
+- Assumes: none
+- Supersedes: none
 - Date: 2026-12-05
 
 ## Context
@@ -11,7 +13,7 @@ also want to develop both together with fast feedback.
 ## Decision
 
 One git repo, npm workspaces: `packages/*` for publishable libraries (today
-`packages/handler`), `apps/*` for private demo apps (today `apps/demo`). Root `package.json`
+`packages/hand-gestures`), `apps/*` for private demo apps (today `apps/demo`). Root `package.json`
 is `private` and only holds shared dev tooling and scripts. Apps import the library **only by
 its package name and public subpaths**, never via relative paths into `packages/`. Apps are
 marked `private: true` and ignored by Changesets.
@@ -25,6 +27,6 @@ marked `private: true` and ignored by Changesets.
 
 ## Consequences
 
-- `npm install` at the root links `handler-gestures` into `apps/demo/node_modules`.
+- `npm install` at the root links `hand-gestures` into `apps/demo/node_modules`.
 - The demo is a realistic consumer, which catches packaging mistakes early.
 - Root scripts fan out with `--workspaces --if-present`.

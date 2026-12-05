@@ -1,6 +1,8 @@
 # ADR-0009: Vitest with recorded landmark fixtures
 
-- Status: Proposed (needs Lior's confirmation)
+- Status: Accepted
+- Assumes: [ADR-0004](./0004-tracker-adapter.md), [ADR-0005](./0005-gesture-recognition-approach.md)
+- Supersedes: none
 - Date: 2026-12-05
 
 ## Context
@@ -13,7 +15,7 @@ realistic tests.
 - **Vitest** for unit tests (`node` environment by default, `jsdom` per file where DOM is
   touched).
 - **Fixtures**: JSON landmark sequences recorded from the demo playground (`D1`), stored in
-  `packages/handler/test/fixtures`, replayed through `ReplayTracker`. Synthetic generators
+  `packages/hand-gestures/test/fixtures`, replayed through `ReplayTracker`. Synthetic generators
   for edge cases (threshold jitter, hand loss).
 - Manual testing of the live camera path in the demo; optional Playwright smoke test of the
   demo with a fake camera stream (`--use-fake-device-for-media-stream`) later.
