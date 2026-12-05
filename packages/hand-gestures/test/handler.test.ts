@@ -244,6 +244,17 @@ describe('createHandler gestures', () => {
     expect(events).toEqual(['pinchend:hand-2:true', 'leave:hand-2', 'status:stopped']);
   });
 
+  it('setGestureOptions ends gestures it turns off', async () => {
+    const { handler, state, sched, events } = setup();
+    track(handler, events);
+    await handler.start();
+    state.next = [gestureRaw({ pinch: 0.1 })];
+    await sched.tick(0);
+    events.length = 0;
+    handler.setGestureOptions({ pinch: false });
+    expect(events).toEqual(['pinchend:hand-1:true']);
+  });
+
   it('passes gesture options through', async () => {
     const { handler, state, sched, events } = setup({ gestures: { pose: false, pinch: false } });
     track(handler, events);

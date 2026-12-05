@@ -1,6 +1,6 @@
 import './style.css';
 import { FINGERS, createHandler, isHandlerError } from 'hand-gestures';
-import type { Hand, HandlerStatus, Pose } from 'hand-gestures';
+import type { GestureOptions, Hand, HandlerStatus, Pose } from 'hand-gestures';
 import { createDebugOverlay } from 'hand-gestures/debug';
 import { createMediaPipeTracker } from 'hand-gestures/mediapipe';
 import { swipe } from './swipe';
@@ -142,6 +142,100 @@ function renderHands(hands: readonly Hand[]): void {
     }),
   );
 }
+
+// --- tuning -------------------------------------------------------------------------------
+
+/** One slider per gesture option; changes apply live through setGestureOptions(). */
+const sliders: {
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+  format: (v: number) => string;
+  apply: (v: number) => GestureOptions;
+}[] = [
+  {
+    label: 'pinch enter',
+    min: 0.1,
+    max: 0.5,
+    step: 0.01,
+    value: 0.25,
+    format: (v) => v.toFixed(2),
+    apply: (v) => ({ pinch: { enter: v } }),
+  },
+  {
+    label: 'pinch exit',
+    min: 0.1,
+    max: 0.8,
+    step: 0.01,
+    value: 0.4,
+    format: (v) => v.toFixed(2),
+    apply: (v) => ({ pinch: { exit: v } }),
+  },
+  {
+    label: 'pose hold',
+    min: 0,
+    max: 400,
+    step: 10,
+    value: 80,
+    format: (v) => `${v}ms`,
+    apply: (v) => ({ pose: { stableMs: v } }),
+  },
+  {
+    label: 'finger curl',
+    min: 0.1,
+    max: 0.8,
+    step: 0.01,
+    value: 0.4,
+    format: (v) => v.toFixed(2),
+    apply: (v) => ({ fingers: { extendedCurl: v } }),
+  },
+  {
+    label: 'thumb bend',
+    min: 20,
+    max: 100,
+    step: 1,
+    value: 57,
+    format: (v) => `${v}°`,
+    apply: (v) => ({ fingers: { thumbMaxBend: (v * Math.PI) / 180 } }),
+  },
+  {
+    label: 'zoom dead zone',
+    min: 0,
+    max: 0.1,
+    step: 0.005,
+    value: 0.02,
+    format: (v) => v.toFixed(3),
+    apply: (v) => ({ zoom: { deadzone: v } }),
+  },
+];
+
+$('tuning').replaceChildren(
+  ...sliders.flatMap((s) => {
+    const label = document.createElement('label');
+    label.textContent = s.label;
+    const input = document.createElement('input');
+    Object.assign(input, { type: 'range', min: s.min, max: s.max, step: s.step, value: s.value });
+    input.setAttribute('aria-label', s.label);
+    const output = document.createElement('output');
+    output.textContent = s.format(s.value);
+    input.addEventListener('input', () => {
+      const v = Number(input.value);
+      try {
+        handler.setGestureOptions(s.apply(v));
+        output.textContent = s.format(v);
+      } catch (error) {
+        // e.g. pinch enter above exit: put the slider back.
+        log(isHandlerError(error) ? error.message : String(error));
+        input.value = String(s.value);
+        return;
+      }
+      s.value = v;
+    });
+    return [label, input, output];
+  }),
+);
 
 function renderStats(fps: number, status: HandlerStatus): void {
   const rows: [string, string][] = [

@@ -1,6 +1,6 @@
 import { distance2D } from '../geometry';
 import type { Handedness, Hand, HandFrame, Landmark, RawHand } from '../types';
-import type { MotionHistory } from './features';
+import type { FingerOptions, MotionHistory } from './features';
 import { computeHandFeatures, computeTwoHandFeatures, motionHistory, palmCenter } from './features';
 import { toLibraryCoordinates } from './normalize';
 import type { SmoothingOptions } from './one-euro';
@@ -18,13 +18,13 @@ export interface FrameProcessorOptions {
    */
   readonly handLossGraceMs?: number;
   /**
-   * Largest palm movement between frames (normalized units) that still counts as the same
-   * hand. Default `0.25`.
+   * Advanced: largest palm movement between frames (normalized units) that still counts as
+   * the same hand. Default `0.25`.
    */
   readonly maxMatchDistance?: number;
   /**
-   * Frames a hand must be reported with the other handedness before its label switches.
-   * Trackers occasionally flip labels for a frame or two. Default `5`.
+   * Advanced: frames a hand must be reported with the other handedness before its label
+   * switches. Trackers occasionally flip labels for a frame or two. Default `5`.
    */
   readonly handednessSwitchFrames?: number;
 }
@@ -43,6 +43,8 @@ export interface ProcessedFrame {
 export interface FrameProcessor {
   /** Processes one frame. Timestamps (ms) must increase. */
   process(rawHands: readonly RawHand[], timestamp: number): ProcessedFrame;
+  /** Changes the finger thresholds from the next frame on. */
+  setFingerOptions(options: FingerOptions): void;
   /** Ends every tracked hand (e.g. on stop). Returns them as last seen. */
   reset(): readonly Hand[];
   /** Hands currently tracked, including ones within the grace period. */
@@ -63,7 +65,11 @@ interface Track {
 const LABEL_MISMATCH_COST = 0.1;
 
 /** Creates a stateful {@link FrameProcessor}. Pure logic; no DOM needed. */
-export function createFrameProcessor(options: FrameProcessorOptions = {}): FrameProcessor {
+export function createFrameProcessor(
+  options: FrameProcessorOptions = {},
+  fingerOptions: FingerOptions = {},
+): FrameProcessor {
+  let fingers = fingerOptions;
   const mirror = options.mirror ?? true;
   const smoothing = options.smoothing === false ? undefined : (options.smoothing ?? {});
   const grace = options.handLossGraceMs ?? 150;
@@ -143,7 +149,7 @@ export function createFrameProcessor(options: FrameProcessorOptions = {}): Frame
       }
       const isNew = track.hand === undefined;
       const landmarks = smooth(track, o.raw.landmarks, timestamp);
-      const features = computeHandFeatures(landmarks, timestamp, track.history);
+      const features = computeHandFeatures(landmarks, timestamp, track.history, fingers);
       const hand: Hand = {
         id: track.id,
         handedness: track.handedness,
@@ -184,6 +190,9 @@ export function createFrameProcessor(options: FrameProcessorOptions = {}): Frame
   return {
     process,
     reset,
+    setFingerOptions(next) {
+      fingers = next;
+    },
     get trackedCount() {
       return tracks.length;
     },

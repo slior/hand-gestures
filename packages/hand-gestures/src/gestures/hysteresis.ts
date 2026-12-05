@@ -5,13 +5,21 @@
  * threshold cannot make it flicker (ADR-0005).
  */
 export class LowHysteresis {
-  readonly #enter: number;
-  readonly #exit: number;
-  readonly #minDurationMs: number;
+  #enter: number;
+  #exit: number;
+  #minDurationMs: number;
   #active = false;
   #belowSince: number | undefined;
 
   constructor(enter: number, exit: number, minDurationMs = 0) {
+    if (!(enter <= exit)) throw new RangeError('enter must be <= exit');
+    this.#enter = enter;
+    this.#exit = exit;
+    this.#minDurationMs = minDurationMs;
+  }
+
+  /** Changes the thresholds; the current state is kept until the next `update()`. */
+  configure(enter: number, exit: number, minDurationMs = 0): void {
     if (!(enter <= exit)) throw new RangeError('enter must be <= exit');
     this.#enter = enter;
     this.#exit = exit;

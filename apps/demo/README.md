@@ -19,6 +19,10 @@ opaque when tighter), a purple line joins the fingertips of a two-finger pose, a
 flashes on a pinch tap, and a dashed yellow line with scale and rotation shows a two-hand zoom
 (pinch with both hands, then move them apart, together or around).
 
+The **Tuning** sliders change gesture options live through `handler.setGestureOptions()`:
+pinch thresholds, how long a pose must hold, when fingers and the thumb count as extended,
+and the zoom dead zone. See `docs/configuration.md` for what each one does.
+
 `src/swipe.ts` is an example custom recognizer built with `defineRecognizer`: move an open
 hand quickly left, right, up or down and the log shows a `swipe` event.
 

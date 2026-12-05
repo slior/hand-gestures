@@ -96,3 +96,19 @@ ol {
     grid-template-columns: 1fr;
   }
 }
+
+.tuning {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.2rem 0.5rem;
+  align-items: center;
+  font-size: 0.85rem;
+}
+.tuning output {
+  font-variant-numeric: tabular-nums;
+  min-width: 3.5rem;
+  text-align: right;
+}
+.tuning input {
+  width: 100%;
+}

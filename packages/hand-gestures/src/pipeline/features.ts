@@ -13,10 +13,28 @@ import {
 } from '../geometry';
 import type { FingerFeatures, Hand, HandFeatures, Landmarks, TwoHandFeatures } from '../types';
 
-/** Curl below which a (non-thumb) finger counts as extended. */
-const EXTENDED_CURL = 0.4;
-/** Thumb: total bend at its MCP and IP joints (radians) below which it counts as straight. */
-const THUMB_STRAIGHT_BEND = 1.0;
+/**
+ * When a finger counts as extended. These decide every pose, and through the poses the
+ * pointer and two-finger gestures.
+ */
+export interface FingerOptions {
+  /**
+   * Index to pinky: a finger counts as extended while its curl (`0` straight .. `1` fully
+   * curled) is below this. Higher accepts more bent fingers as extended. Default `0.4`.
+   */
+  readonly extendedCurl?: number;
+  /**
+   * Thumb: counts as extended while the total bend of its MCP and IP joints, in radians, is
+   * below this. Higher accepts a more bent thumb. Default `1.0` (about 57°).
+   */
+  readonly thumbMaxBend?: number;
+}
+
+/** Default {@link FingerOptions}. */
+export const DEFAULT_FINGER_OPTIONS: Required<FingerOptions> = {
+  extendedCurl: 0.4,
+  thumbMaxBend: 1.0,
+};
 
 const ZERO: Point3 = { x: 0, y: 0, z: 0 };
 
@@ -49,7 +67,11 @@ export function palmCenter(landmarks: Landmarks): Point3 {
 
 type FingerState = Omit<FingerFeatures, 'tip' | 'tipVelocity'>;
 
-function fingerState(landmarks: Landmarks, finger: FingerName): FingerState {
+function fingerState(
+  landmarks: Landmarks,
+  finger: FingerName,
+  thresholds: Required<FingerOptions>,
+): FingerState {
   const [a, b, c, tipIndex] = FINGER_CHAINS[finger];
   const p0 = at(landmarks, a);
   const p1 = at(landmarks, b);
@@ -65,7 +87,7 @@ function fingerState(landmarks: Landmarks, finger: FingerName): FingerState {
     const pinkyMcp = at(landmarks, LANDMARK.PINKY_MCP);
     const reach = distance(tip, pinkyMcp) / Math.max(distance(p2, pinkyMcp), 1e-6);
     const curl = Math.min(1, Math.max(0, bend / (Math.PI / 2)));
-    return { extended: bend < THUMB_STRAIGHT_BEND && reach > 1, curl, bend, reach };
+    return { extended: bend < thresholds.thumbMaxBend && reach > 1, curl, bend, reach };
   }
 
   // Bend at MCP (relative to the wrist), PIP and DIP. Straight: ~0; fist: ~π or more.
@@ -78,7 +100,7 @@ function fingerState(landmarks: Landmarks, finger: FingerName): FingerState {
   // A finger pointing at the camera looks short but straight; also require the tip to be
   // farther from the wrist than the PIP joint.
   const reach = distance(wrist, tip) / Math.max(distance(wrist, p1), 1e-6);
-  return { extended: curl < EXTENDED_CURL && reach > 1, curl, bend, reach };
+  return { extended: curl < thresholds.extendedCurl && reach > 1, curl, bend, reach };
 }
 
 /** Previous observation of a hand, for velocities. */
@@ -101,7 +123,9 @@ export function computeHandFeatures(
   landmarks: Landmarks,
   timestamp: number,
   history?: MotionHistory,
+  fingerOptions: FingerOptions = {},
 ): HandFeatures {
+  const thresholds = { ...DEFAULT_FINGER_OPTIONS, ...fingerOptions };
   const size = handScale(landmarks);
   const palm = palmCenter(landmarks);
   const dt = history ? (timestamp - history.timestamp) / 1000 : 0;
@@ -110,7 +134,7 @@ export function computeHandFeatures(
   for (const finger of FINGERS) {
     const tip = at(landmarks, FINGER_CHAINS[finger][3]);
     fingers[finger] = {
-      ...fingerState(landmarks, finger),
+      ...fingerState(landmarks, finger, thresholds),
       tip,
       tipVelocity: velocity(tip, history?.tips[finger], dt),
     };

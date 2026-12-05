@@ -41,7 +41,9 @@ export type {
   TwoFingerEvent,
   ZoomEndEvent,
   ZoomEvent,
+  ZoomOptions,
 } from './gestures/types';
+export type { FingerOptions } from './pipeline/features';
 
 export { Emitter } from './emitter';
 export type { EmitterOptions, Listener, ListenerErrorHandler, Unsubscribe } from './emitter';

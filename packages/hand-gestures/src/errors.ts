@@ -14,6 +14,8 @@ export type HandlerErrorCode =
   | 'recognizer-failed'
   /** An event listener threw. Reported, but never stops the pipeline. */
   | 'listener-error'
+  /** An option is out of range or the wrong type. Thrown when the options are passed. */
+  | 'invalid-options'
   /** The method is not allowed in the current lifecycle state. */
   | 'invalid-state';
 

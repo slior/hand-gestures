@@ -8,6 +8,7 @@ import { gestureHand } from './helpers/gesture-hands';
 
 const POINT = { curled: ['thumb', 'middle', 'ring', 'pinky'] } as const;
 const TWO = { curled: ['thumb', 'ring', 'pinky'] } as const;
+const NO_DEADZONE: GestureOptions = { pose: false, zoom: { deadzone: 0 } };
 
 /** Drives an engine with hands described per frame; frames are 33 ms apart. */
 function driver(options: GestureOptions = {}) {
@@ -179,7 +180,7 @@ describe('gesture engine: zoom', () => {
   });
 
   it('two pinching hands zoom: scale, rotation, pan relative to the start', () => {
-    const d = driver({ pose: false });
+    const d = driver(NO_DEADZONE);
     const start = d.frame({ l: left(0.3, 0.1), r: right(0.7, 0.1) });
     expect(types(start)).toEqual(['zoomstart']);
     const s = find(start, 'zoomstart');
@@ -204,7 +205,7 @@ describe('gesture engine: zoom', () => {
   });
 
   it('a one-hand pinch that becomes a zoom is cancelled first', () => {
-    const d = driver({ pose: false });
+    const d = driver(NO_DEADZONE);
     d.frame({ l: left(0.3, 0.1), r: right(0.7) });
     const out = d.frame({ l: left(0.3, 0.1), r: right(0.7, 0.1) });
     expect(types(out)).toEqual(['pinchend', 'zoomstart']);
@@ -212,7 +213,7 @@ describe('gesture engine: zoom', () => {
   });
 
   it('zoom suppresses one-hand pinch until the hand releases', () => {
-    const d = driver({ pose: false });
+    const d = driver(NO_DEADZONE);
     d.frame({ l: left(0.3, 0.1), r: right(0.7, 0.1) });
     expect(types(d.frame({ l: left(0.3, 0.1), r: right(0.7) }))).toEqual(['zoomend']);
     // Left still pinching: no pinchstart until it releases and pinches again.
@@ -222,7 +223,7 @@ describe('gesture engine: zoom', () => {
   });
 
   it('holds through a brief dropout and cancels when a hand leaves', () => {
-    const d = driver({ pose: false });
+    const d = driver(NO_DEADZONE);
     d.frame({ l: left(0.3, 0.1), r: right(0.7, 0.1) });
     expect(d.frame({ l: left(0.3, 0.1) })).toEqual([]);
     expect(types(d.frame({ l: left(0.3, 0.1), r: right(0.7, 0.1) }))).toEqual(['zoom']);
@@ -231,6 +232,23 @@ describe('gesture engine: zoom', () => {
     expect(find(out, 'zoomend').cancelled).toBe(true);
     // The remaining hand is still pinching but must release first.
     expect(d.frame({ l: left(0.3, 0.1) })).toEqual([]);
+  });
+
+  it('waits for movement past the dead zone, measuring from the pinch start', () => {
+    const d = driver({ pose: false, zoom: { deadzone: 0.05 } });
+    expect(d.hold(5, { l: left(0.3, 0.1), r: right(0.7, 0.1) })).toEqual([]);
+    expect(d.frame({ l: left(0.27, 0.1), r: right(0.73, 0.1) })).toEqual([]); // 0.03 < 0.05
+    const start = d.frame({ l: left(0.24, 0.1), r: right(0.76, 0.1) });
+    expect(types(start)).toEqual(['zoomstart']);
+    expect(find(start, 'zoomstart').scale).toBeGreaterThan(1.1);
+    expect(types(d.frame({ l: left(0.24, 0.1), r: right(0.76, 0.1) }))).toEqual(['zoom']);
+  });
+
+  it('a two-hand pinch released inside the dead zone emits nothing', () => {
+    const d = driver({ pose: false });
+    d.hold(3, { l: left(0.3, 0.1), r: right(0.7, 0.1) });
+    expect(d.frame({ l: left(0.3), r: right(0.7) })).toEqual([]);
+    expect(d.frame({}, ['l', 'r'])).toEqual([]);
   });
 
   it('zoom: false leaves both hands pinching on their own', () => {
@@ -250,5 +268,37 @@ describe('gesture engine: reset', () => {
     expect(d.engine.reset(d.time + 10)).toEqual([]);
     // Hands seen again start fresh.
     expect(types(without(d.frame({ a: POINT }), 'posechange'))).toEqual(['pointerstart']);
+  });
+});
+
+describe('gesture engine: configure', () => {
+  it('new pinch thresholds apply from the next frame', () => {
+    const d = driver({ pose: false });
+    expect(d.frame({ a: { pinch: 0.3 } })).toEqual([]);
+    expect(d.engine.configure({ pose: false, pinch: { enter: 0.35, exit: 0.5 } }, d.time)).toEqual(
+      [],
+    );
+    expect(types(d.frame({ a: { pinch: 0.3 } }))).toEqual(['pinchstart']);
+    // 0.45 is now between the thresholds: still pinching.
+    expect(types(d.frame({ a: { pinch: 0.45 } }))).toEqual(['pinchmove']);
+  });
+
+  it('turning gestures off ends them as cancelled', () => {
+    const d = driver({ pose: false });
+    d.frame({ a: POINT, b: { pinch: 0.1, handedness: 'left', wrist: { x: 0.2, y: 0.8 } } });
+    const out = d.engine.configure({ pose: false, pointer: false, pinch: false }, d.time + 1);
+    expect(types(out).sort()).toEqual(['pinchend', 'pointerend']);
+    for (const e of out) expect((e.event as { cancelled: boolean }).cancelled).toBe(true);
+    expect(d.hold(2, { a: POINT, b: { pinch: 0.1, wrist: { x: 0.2, y: 0.8 } } })).toEqual([]);
+  });
+
+  it('turning zoom off mid-zoom ends it and blocks the pinches until release', () => {
+    const d = driver(NO_DEADZONE);
+    const l = { handedness: 'left', wrist: { x: 0.3, y: 0.8 }, pinch: 0.1 } as const;
+    const r = { handedness: 'right', wrist: { x: 0.7, y: 0.8 }, pinch: 0.1 } as const;
+    d.frame({ l, r });
+    const out = d.engine.configure({ pose: false, zoom: false }, d.time + 1);
+    expect(types(out)).toEqual(['zoomend']);
+    expect(d.frame({ l, r })).toEqual([]);
   });
 });

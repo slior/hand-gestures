@@ -132,6 +132,10 @@ other recognizers and the frame loop keep running. Building blocks for custom re
 exported too: `LowHysteresis` (enter/exit thresholds with a minimum duration) and
 `classifyPose`.
 
+Every tuning option, its default and why it exists is listed in
+[configuration.md](configuration.md). Gesture options can also be changed while running with
+`handler.setGestureOptions()`.
+
 For development, `createDebugOverlay(handler, canvas)` from `hand-gestures/debug` draws
 landmarks, hand ids, handedness, pose and active gestures on a canvas laid over the video.
 `toElement(point, element)` maps any normalized point to CSS pixels of an element (section 4).

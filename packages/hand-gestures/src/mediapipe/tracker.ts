@@ -4,6 +4,7 @@ import type {
   HandLandmarkerResult,
 } from '@mediapipe/tasks-vision';
 import { HandlerError } from '../errors';
+import { checkNumber, unit } from '../options';
 import type { Handedness, HandTracker, Landmark, RawHand, TrackerInput } from '../types';
 
 /** The `@mediapipe/tasks-vision` exports this adapter uses. */
@@ -78,6 +79,25 @@ export function toRawHands(result: HandLandmarkerResult): RawHand[] {
   });
 }
 
+function validateTrackerOptions(options: MediaPipeTrackerOptions): void {
+  checkNumber(
+    'numHands',
+    options.numHands,
+    (v) => Number.isInteger(v) && v >= 1,
+    'an integer >= 1',
+  );
+  if (options.delegate !== undefined && options.delegate !== 'GPU' && options.delegate !== 'CPU') {
+    throw new HandlerError('invalid-options', `delegate must be 'GPU' or 'CPU'`);
+  }
+  for (const key of [
+    'minHandDetectionConfidence',
+    'minHandPresenceConfidence',
+    'minTrackingConfidence',
+  ] as const) {
+    checkNumber(key, options[key], unit, 'in [0, 1]');
+  }
+}
+
 const defaultLoadModule = (): Promise<MediaPipeVisionModule> => import('@mediapipe/tasks-vision');
 
 /**
@@ -92,6 +112,7 @@ const defaultLoadModule = (): Promise<MediaPipeVisionModule> => import('@mediapi
  * ```
  */
 export function createMediaPipeTracker(options: MediaPipeTrackerOptions = {}): MediaPipeTracker {
+  validateTrackerOptions(options);
   const loadModule = options.loadModule ?? defaultLoadModule;
   const preferred = options.delegate ?? 'GPU';
   const cpuFallback = options.cpuFallback ?? true;

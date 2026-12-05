@@ -10,7 +10,7 @@ export interface SmoothingOptions {
   readonly minCutoff?: number;
   /** How fast the cutoff rises with speed. Higher means less lag on fast moves. Default `10`. */
   readonly beta?: number;
-  /** Cutoff in Hz for the speed estimate. Default `1`. */
+  /** Advanced: cutoff in Hz for the speed estimate. Default `1`. */
   readonly derivativeCutoff?: number;
 }
 

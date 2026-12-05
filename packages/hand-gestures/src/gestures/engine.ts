@@ -21,6 +21,46 @@ export interface GestureEngine {
   update(frame: HandFrame, left: readonly Hand[]): GestureEmission[];
   /** Ends every active gesture (`cancelled: true`) and forgets all hands, e.g. on stop. */
   reset(timestamp: number): GestureEmission[];
+  /**
+   * Replaces the options (already merged and validated by the caller). Gestures turned off
+   * while active end with `cancelled: true`; the returned events report that.
+   */
+  configure(options: GestureOptions, timestamp: number): GestureEmission[];
+}
+
+interface Config {
+  readonly poseEvents: boolean;
+  readonly pinchEvents: boolean;
+  readonly pointerOn: boolean;
+  readonly twoFingerOn: boolean;
+  readonly zoomOn: boolean;
+  readonly stableMs: number;
+  readonly enter: number;
+  readonly exit: number;
+  readonly minDurationMs: number;
+  readonly tapMaxMs: number;
+  readonly tapMaxMovement: number;
+  readonly deadzone: number;
+}
+
+function resolve(options: GestureOptions): Config {
+  const pose = options.pose === false ? {} : (options.pose ?? {});
+  const pinch = options.pinch === false ? {} : (options.pinch ?? {});
+  const zoom = typeof options.zoom === 'object' ? options.zoom : {};
+  return {
+    poseEvents: options.pose !== false,
+    pinchEvents: options.pinch !== false,
+    pointerOn: options.pointer !== false,
+    twoFingerOn: options.twoFinger !== false,
+    zoomOn: options.zoom !== false,
+    stableMs: pose.stableMs ?? 80,
+    enter: pinch.enter ?? 0.25,
+    exit: pinch.exit ?? 0.4,
+    minDurationMs: pinch.minDurationMs ?? 0,
+    tapMaxMs: pinch.tapMaxMs ?? 300,
+    tapMaxMovement: pinch.tapMaxMovement ?? 0.03,
+    deadzone: zoom.deadzone ?? 0.02,
+  };
 }
 
 interface Active<E> {
@@ -46,9 +86,12 @@ interface HandState {
 
 interface ZoomState extends Active<ZoomEvent> {
   readonly ids: readonly [string, string];
+  readonly startPoints: readonly [Point3, Point3];
   readonly startDistance: number;
   readonly startAngle: number;
   readonly startCenter: Point3;
+  /** `false` while both hands pinch but have not yet moved past the dead zone. */
+  started: boolean;
 }
 
 const ZERO: Point3 = { x: 0, y: 0, z: 0 };
@@ -63,19 +106,7 @@ function pinchPoint(features: HandFeatures): Point3 {
 
 /** Creates a stateful {@link GestureEngine}. Pure logic; no DOM needed. */
 export function createGestureEngine(options: GestureOptions = {}): GestureEngine {
-  const poseEvents = options.pose !== false;
-  const pinchEvents = options.pinch !== false;
-  const pointerOn = options.pointer !== false;
-  const twoFingerOn = options.twoFinger !== false;
-  const zoomOn = options.zoom !== false;
-  const poseOptions = options.pose === false ? {} : (options.pose ?? {});
-  const pinchOptions = options.pinch === false ? {} : (options.pinch ?? {});
-  const stableMs = poseOptions.stableMs ?? 80;
-  const enter = pinchOptions.enter ?? 0.25;
-  const exit = pinchOptions.exit ?? 0.4;
-  const minDurationMs = pinchOptions.minDurationMs ?? 0;
-  const tapMaxMs = pinchOptions.tapMaxMs ?? 300;
-  const tapMaxMovement = pinchOptions.tapMaxMovement ?? 0.03;
+  let config = resolve(options);
 
   const states = new Map<string, HandState>();
   let zoom: ZoomState | undefined;
@@ -85,8 +116,8 @@ export function createGestureEngine(options: GestureOptions = {}): GestureEngine
     if (!state) {
       state = {
         hand,
-        pinch: new LowHysteresis(enter, exit, minDurationMs),
-        pose: new PoseStabilizer(stableMs),
+        pinch: new LowHysteresis(config.enter, config.exit, config.minDurationMs),
+        pose: new PoseStabilizer(config.stableMs),
         pinchBlocked: false,
         pinchGesture: undefined,
         pointer: undefined,
@@ -112,7 +143,7 @@ export function createGestureEngine(options: GestureOptions = {}): GestureEngine
       hand,
       position,
       delta: previous ? sub(position, previous.position) : ZERO,
-      strength: clamp01(1 - f.pinchDistance / exit),
+      strength: clamp01(1 - f.pinchDistance / config.exit),
     };
   }
 
@@ -165,9 +196,13 @@ export function createGestureEngine(options: GestureOptions = {}): GestureEngine
     state.pinchGesture = undefined;
     const last = final ?? { ...active.last, hand: state.hand, timestamp, delta: ZERO };
     const duration = timestamp - active.start;
-    if (pinchEvents) {
+    if (config.pinchEvents) {
       out.push({ type: 'pinchend', event: { ...last, duration, cancelled } });
-      if (!cancelled && duration <= tapMaxMs && active.maxMovement <= tapMaxMovement) {
+      if (
+        !cancelled &&
+        duration <= config.tapMaxMs &&
+        active.maxMovement <= config.tapMaxMovement
+      ) {
         out.push({
           type: 'pinchtap',
           event: { timestamp, hand: state.hand, position: active.origin, duration },
@@ -224,6 +259,13 @@ export function createGestureEngine(options: GestureOptions = {}): GestureEngine
     if (!zoom) return;
     const active = zoom;
     zoom = undefined;
+    // Hands still pinching must release before they can start a one-hand pinch.
+    for (const id of active.ids) {
+      const state = states.get(id);
+      if (state?.pinch.active) state.pinchBlocked = true;
+    }
+    // A zoom that never left its dead zone was never reported.
+    if (!active.started) return;
     const [a, b] = active.ids;
     const hands: [Hand, Hand] = [
       states.get(a)?.hand ?? active.last.hands[0],
@@ -233,11 +275,6 @@ export function createGestureEngine(options: GestureOptions = {}): GestureEngine
       type: 'zoomend',
       event: { ...active.last, hands, timestamp, duration: timestamp - active.start, cancelled },
     });
-    // Hands still pinching must release before they can start a one-hand pinch.
-    for (const id of active.ids) {
-      const state = states.get(id);
-      if (state?.pinch.active) state.pinchBlocked = true;
-    }
   }
 
   function endHand(out: GestureEmission[], state: HandState, timestamp: number): void {
@@ -290,6 +327,18 @@ export function createGestureEngine(options: GestureOptions = {}): GestureEngine
       if (!ha || !hb) return;
       const event = zoomEvent(ha, hb, timestamp, zoom);
       if (!event) return;
+      if (!zoom.started) {
+        const [s1, s2] = zoom.startPoints;
+        const moved = Math.max(
+          distance2D(pinchPoint(ha.features as HandFeatures), s1),
+          distance2D(pinchPoint(hb.features as HandFeatures), s2),
+        );
+        if (moved < config.deadzone) return;
+        zoom.started = true;
+        zoom.last = event;
+        out.push({ type: 'zoomstart', event });
+        return;
+      }
       zoom.last = event;
       out.push({ type: 'zoom', event });
       return;
@@ -316,11 +365,13 @@ export function createGestureEngine(options: GestureOptions = {}): GestureEngine
       start: timestamp,
       last: event,
       ids: [first.id, second.id],
+      startPoints: [p1, p2],
       startDistance: distance2D(p1, p2),
       startAngle: direction2D(p1, p2),
       startCenter: event.center,
+      started: config.deadzone <= 0,
     };
-    out.push({ type: 'zoomstart', event });
+    if (zoom.started) out.push({ type: 'zoomstart', event });
   }
 
   // --- per-hand gestures -----------------------------------------------------------------
@@ -334,9 +385,9 @@ export function createGestureEngine(options: GestureOptions = {}): GestureEngine
     const inZoom = zoom?.ids.includes(hand.id) === true;
     const pose = state.pose.pose;
 
-    const wantPinch = pinching && !inZoom && !state.pinchBlocked;
-    const wantPointer = pointerOn && !pinching && !inZoom && pose === 'point';
-    const wantTwoFinger = twoFingerOn && !pinching && !inZoom && pose === 'two-finger';
+    const wantPinch = config.pinchEvents && pinching && !inZoom && !state.pinchBlocked;
+    const wantPointer = config.pointerOn && !pinching && !inZoom && pose === 'point';
+    const wantTwoFinger = config.twoFingerOn && !pinching && !inZoom && pose === 'two-finger';
 
     // Ends first, so an app never sees two gestures of one hand overlap.
     if (!wantPinch && state.pinchGesture) {
@@ -352,7 +403,7 @@ export function createGestureEngine(options: GestureOptions = {}): GestureEngine
       if (active) {
         active.last = event;
         active.maxMovement = Math.max(active.maxMovement, distance(event.position, active.origin));
-        if (pinchEvents) out.push({ type: 'pinchmove', event });
+        out.push({ type: 'pinchmove', event });
       } else {
         state.pinchGesture = {
           start: timestamp,
@@ -360,7 +411,7 @@ export function createGestureEngine(options: GestureOptions = {}): GestureEngine
           origin: event.position,
           maxMovement: 0,
         };
-        if (pinchEvents) out.push({ type: 'pinchstart', event });
+        out.push({ type: 'pinchstart', event });
       }
     }
     if (wantPointer) {
@@ -406,15 +457,33 @@ export function createGestureEngine(options: GestureOptions = {}): GestureEngine
         const f = hand.features as HandFeatures;
         const pinching = state.pinch.update(f.pinchDistance, timestamp);
         const change = state.pose.update(classifyPose(f, hand.landmarks, pinching), timestamp);
-        if (change && poseEvents) {
+        if (change && config.poseEvents) {
           out.push({ type: 'posechange', event: { timestamp, hand, ...change } });
         }
       }
 
-      if (zoomOn) updateZoom(out, visible, timestamp);
+      if (config.zoomOn) updateZoom(out, visible, timestamp);
       for (const hand of visible) {
         const state = states.get(hand.id);
         if (state) updateHand(out, state, timestamp);
+      }
+      return out;
+    },
+
+    configure(next, timestamp) {
+      const out: GestureEmission[] = [];
+      const updated = resolve(next);
+      // End what is being turned off while the old settings still apply.
+      if (!updated.zoomOn) endZoom(out, timestamp, true);
+      for (const state of states.values()) {
+        if (!updated.pinchEvents) endPinch(out, state, timestamp, true);
+        if (!updated.pointerOn) endPointer(out, state, timestamp, true);
+        if (!updated.twoFingerOn) endTwoFinger(out, state, timestamp, true);
+      }
+      config = updated;
+      for (const state of states.values()) {
+        state.pinch.configure(config.enter, config.exit, config.minDurationMs);
+        state.pose.stableMs = config.stableMs;
       }
       return out;
     },

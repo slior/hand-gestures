@@ -3,6 +3,13 @@ import { Emitter } from './emitter';
 import { HandlerError, isHandlerError } from './errors';
 import { createGestureEngine } from './gestures/engine';
 import type { GestureEmission, GestureOptions } from './gestures/types';
+import {
+  checkNumber,
+  mergeGestureOptions,
+  positive,
+  validateGestureOptions,
+  validateProcessorOptions,
+} from './options';
 import type { FrameProcessorOptions } from './pipeline/processor';
 import type { Emit, Recognizer } from './recognizer';
 import { createFrameProcessor } from './pipeline/processor';
@@ -37,7 +44,10 @@ export interface HandlerOptions extends FrameProcessorOptions {
   readonly autoPause?: boolean;
   /** Called when an event listener throws. Default: `reportError` or `console.error`. */
   readonly onListenerError?: EmitterOptions<HandlerEventMap>['onListenerError'];
-  /** Gesture recognizer options; pass `false` for a gesture to turn it off. */
+  /**
+   * Gesture options: thresholds, timing, finger shapes, and `false` to turn a gesture off.
+   * Change them later with {@link Handler.setGestureOptions}.
+   */
   readonly gestures?: GestureOptions;
   /** Advanced: replaces the frame loop (tests, custom timing). */
   readonly scheduler?: FrameSchedulerFactory;
@@ -52,6 +62,8 @@ export interface Handler<Events extends HandlerEventMap = HandlerEventMap> {
   readonly status: HandlerStatus;
   /** The video being analyzed, once started. */
   readonly video: HTMLVideoElement | undefined;
+  /** The current gesture options, as passed (defaults are not filled in). */
+  readonly gestureOptions: GestureOptions;
   /** The most recent frame, or `undefined` before the first one. */
   readonly lastFrame: HandFrame | undefined;
   /** Adds a listener. Returns a function that removes it. */
@@ -66,6 +78,14 @@ export interface Handler<Events extends HandlerEventMap = HandlerEventMap> {
    * events. Adding the same instance twice does nothing.
    */
   use<E extends object>(recognizer: Recognizer<E>): Handler<Events & E>;
+  /**
+   * Changes gesture options while running, e.g. from a settings panel. Sections passed as
+   * objects are merged into the current ones field by field (`{ pinch: { enter: 0.2 } }` keeps
+   * the other pinch settings); `false`/`true` turn a gesture off or on. Gestures turned off
+   * while active end with `cancelled: true`. Throws `invalid-options` and changes nothing if
+   * the result is invalid.
+   */
+  setGestureOptions(options: GestureOptions): void;
   /**
    * Opens the video (asking for camera permission if needed), loads the tracker and starts
    * processing. Resolves when running. Rejects with a {@link HandlerError} (also emitted as
@@ -84,6 +104,15 @@ export interface Handler<Events extends HandlerEventMap = HandlerEventMap> {
 
 type AnyRecognizer = Recognizer<Record<string, unknown>>;
 
+function validateHandlerOptions(options: HandlerOptions): void {
+  if (typeof options !== 'object' || options === null || !options.tracker) {
+    throw new HandlerError('invalid-options', 'createHandler needs a tracker');
+  }
+  checkNumber('maxFps', options.maxFps, positive, '> 0');
+  validateProcessorOptions(options);
+  validateGestureOptions(options.gestures);
+}
+
 function now(): number {
   return typeof performance === 'undefined' ? Date.now() : performance.now();
 }
@@ -98,6 +127,7 @@ function now(): number {
  * ```
  */
 export function createHandler(options: HandlerOptions): Handler {
+  validateHandlerOptions(options);
   const emitter = new Emitter<HandlerEventMap>(
     options.onListenerError ? { onListenerError: options.onListenerError } : {},
   );
@@ -105,8 +135,9 @@ export function createHandler(options: HandlerOptions): Handler {
   const schedulerFactory = options.scheduler ?? createFrameScheduler;
   const maxFps = options.maxFps ?? 30;
   const autoPause = options.autoPause ?? true;
-  const processor = createFrameProcessor(options);
-  const gestures = createGestureEngine(options.gestures);
+  let gestureOptions: GestureOptions = options.gestures ?? {};
+  const processor = createFrameProcessor(options, gestureOptions.fingers);
+  const gestures = createGestureEngine(gestureOptions);
   const recognizers: AnyRecognizer[] = [];
   // Custom recognizers emit event types the built-in map does not know.
   const emitCustom = emitter.emit.bind(emitter) as unknown as Emit<Record<string, unknown>>;
@@ -251,9 +282,22 @@ export function createHandler(options: HandlerOptions): Handler {
     get lastFrame() {
       return lastFrame;
     },
+    get gestureOptions() {
+      return gestureOptions;
+    },
     on: (type, listener) => emitter.on(type, listener),
     once: (type, listener) => emitter.once(type, listener),
     off: (type, listener) => emitter.off(type, listener),
+
+    setGestureOptions(update) {
+      assertUsable('setGestureOptions');
+      validateGestureOptions(update);
+      const merged = mergeGestureOptions(gestureOptions, update);
+      validateGestureOptions(merged);
+      gestureOptions = merged;
+      processor.setFingerOptions(merged.fingers ?? {});
+      emitGestures(gestures.configure(merged, now()));
+    },
 
     use(recognizer) {
       assertUsable('use');

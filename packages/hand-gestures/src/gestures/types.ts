@@ -1,4 +1,5 @@
 import type { Point3 } from '../geometry';
+import type { FingerOptions } from '../pipeline/features';
 import type { BaseEvent, Hand } from '../types';
 
 /** Static hand shapes recognized by the `pose` recognizer. */
@@ -129,14 +130,26 @@ export interface PoseOptions {
   readonly stableMs?: number;
 }
 
+/** Two-hand zoom tuning. */
+export interface ZoomOptions {
+  /**
+   * How far (normalized units) either pinch point must move after both hands pinch before
+   * `zoomstart`, so a steady two-hand pinch does not report jitter as zooming. The event
+   * values are still measured from where the hands started pinching. Default `0.02`.
+   */
+  readonly deadzone?: number;
+}
+
 /**
- * Per-gesture options. Pass `false` to turn a gesture off. Pose and pinch detection always
- * run because other gestures build on them; turning them off only silences their events.
+ * Gesture options. Pass `false` to turn a gesture off. Pose and pinch detection always run
+ * because other gestures build on them; turning them off only silences their events.
  */
 export interface GestureOptions {
   readonly pose?: PoseOptions | false;
   readonly pinch?: PinchOptions | false;
   readonly pointer?: boolean;
   readonly twoFinger?: boolean;
-  readonly zoom?: boolean;
+  readonly zoom?: ZoomOptions | boolean;
+  /** When fingers count as extended; affects every pose. */
+  readonly fingers?: FingerOptions;
 }

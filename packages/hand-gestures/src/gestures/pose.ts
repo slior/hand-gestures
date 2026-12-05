@@ -34,13 +34,18 @@ export function classifyPose(
 
 /** Debounces pose changes: a new pose must hold for `stableMs` before it is reported. */
 export class PoseStabilizer {
-  readonly #stableMs: number;
+  #stableMs: number;
   #stable: Pose | undefined;
   #candidate: Pose | undefined;
   #since = 0;
 
   constructor(stableMs: number) {
     this.#stableMs = stableMs;
+  }
+
+  /** How long (ms) a new pose must hold. */
+  set stableMs(value: number) {
+    this.#stableMs = value;
   }
 
   get pose(): Pose | undefined {
