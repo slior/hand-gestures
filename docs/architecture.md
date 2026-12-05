@@ -131,6 +131,12 @@ Every event carries `timestamp` and a read-only snapshot of the involved hand(s)
 Exclusivity: pinch suppresses pointer for the same hand; two-hand zoom suppresses single-hand
 pinch events for both hands while active (configurable).
 
+Continuous gestures always end: every `...start` is followed by one `...end`, with
+`cancelled: true` when the hand was lost, the handler stopped, or another gesture took over
+(a one-hand pinch that becomes a zoom). Gesture ends come before the `handleave` of the same
+hand. Payload types are exported (`PinchEvent`, `ZoomEvent`, ...); the pointer payload is
+`HandPointerEvent` so it does not shadow the DOM's `PointerEvent`.
+
 ## 7. Packaging and distribution ([ADR-0008](adrs/0008-build-tooling.md), [ADR-0010](adrs/0010-versioning-and-release.md), [ADR-0011](adrs/0011-model-asset-loading.md))
 
 - `type: module`, **ESM only** (`.js` + `.d.ts`), via an `exports` map with three entry points:

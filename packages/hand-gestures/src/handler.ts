@@ -1,6 +1,8 @@
 import type { EmitterOptions, Listener, Unsubscribe } from './emitter';
 import { Emitter } from './emitter';
 import { HandlerError, isHandlerError } from './errors';
+import { createGestureEngine } from './gestures/engine';
+import type { GestureEmission, GestureOptions } from './gestures/types';
 import type { FrameProcessorOptions } from './pipeline/processor';
 import { createFrameProcessor } from './pipeline/processor';
 import type { FrameSchedulerFactory, FrameScheduler } from './scheduler';
@@ -34,6 +36,8 @@ export interface HandlerOptions extends FrameProcessorOptions {
   readonly autoPause?: boolean;
   /** Called when an event listener throws. Default: `reportError` or `console.error`. */
   readonly onListenerError?: EmitterOptions<HandlerEventMap>['onListenerError'];
+  /** Gesture recognizer options; pass `false` for a gesture to turn it off. */
+  readonly gestures?: GestureOptions;
   /** Advanced: replaces the frame loop (tests, custom timing). */
   readonly scheduler?: FrameSchedulerFactory;
 }
@@ -93,6 +97,7 @@ export function createHandler(options: HandlerOptions): Handler {
   const maxFps = options.maxFps ?? 30;
   const autoPause = options.autoPause ?? true;
   const processor = createFrameProcessor(options);
+  const gestures = createGestureEngine(options.gestures);
 
   let status: HandlerStatus = 'idle';
   let source: VideoSource | undefined;
@@ -120,6 +125,11 @@ export function createHandler(options: HandlerOptions): Handler {
     }
   }
 
+  function emitGestures(emissions: readonly GestureEmission[]): void {
+    // The union of {type, event} pairs does not narrow into emit's generic signature.
+    for (const { type, event } of emissions) emitter.emit(type, event as never);
+  }
+
   function emitLeaves(hands: readonly Hand[], timestamp: number): void {
     for (const hand of hands) emitter.emit('handleave', { timestamp, hand });
   }
@@ -145,6 +155,8 @@ export function createHandler(options: HandlerOptions): Handler {
     const { frame, entered, left } = processor.process(raw, timestamp);
     lastFrame = frame;
     for (const hand of entered) emitter.emit('handenter', { timestamp, hand });
+    // Gestures of hands that left end before their handleave.
+    emitGestures(gestures.update(frame, left));
     emitLeaves(left, timestamp);
     emitter.emit('frame', { timestamp, frame });
   }
@@ -167,7 +179,9 @@ export function createHandler(options: HandlerOptions): Handler {
   }
 
   function endHands(): void {
-    emitLeaves(processor.reset(), now());
+    const timestamp = now();
+    emitGestures(gestures.reset(timestamp));
+    emitLeaves(processor.reset(), timestamp);
     lastFrame = undefined;
   }
 

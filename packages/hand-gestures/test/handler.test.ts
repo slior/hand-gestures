@@ -6,6 +6,7 @@ import { createHandler } from '../src/handler';
 import type { HandlerOptions } from '../src/handler';
 import type { FrameSchedulerFactory, FrameSchedulerOptions } from '../src/scheduler';
 import type { HandTracker, RawHand } from '../src/types';
+import { gestureRaw } from './helpers/gesture-hands';
 import { syntheticHand } from './helpers/synthetic-hand';
 
 /** Scheduler driven by the test: `tick(t)` processes one frame if running. */
@@ -204,6 +205,53 @@ describe('createHandler lifecycle', () => {
     await starting;
     expect(handler.status).toBe('stopped');
     expect(tracker.dispose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('createHandler gestures', () => {
+  function track(handler: ReturnType<typeof setup>['handler'], events: string[]) {
+    handler.on('frame', () => events.push('frame'));
+    handler.on('posechange', (e) => events.push(`pose:${e.pose}`));
+    handler.on('pinchstart', (e) => events.push(`pinchstart:${e.hand.id}`));
+    handler.on('pinchend', (e) => events.push(`pinchend:${e.hand.id}:${String(e.cancelled)}`));
+  }
+
+  it('emits gesture events between handenter and frame', async () => {
+    const { handler, state, sched, events } = setup();
+    track(handler, events);
+    await handler.start();
+    events.length = 0;
+    state.next = [gestureRaw({ pinch: 0.1 })];
+    await sched.tick(0);
+    expect(events).toEqual(['enter:hand-1', 'pose:pinch', 'pinchstart:hand-1', 'frame']);
+  });
+
+  it('ends gestures before handleave when a hand leaves or the handler stops', async () => {
+    const { handler, state, sched, events } = setup();
+    track(handler, events);
+    await handler.start();
+    state.next = [gestureRaw({ pinch: 0.1 })];
+    await sched.tick(0);
+    state.next = [];
+    events.length = 0;
+    await sched.tick(33);
+    expect(events).toEqual(['pinchend:hand-1:true', 'leave:hand-1', 'frame']);
+
+    state.next = [gestureRaw({ pinch: 0.1 })];
+    await sched.tick(66);
+    events.length = 0;
+    handler.stop();
+    expect(events).toEqual(['pinchend:hand-2:true', 'leave:hand-2', 'status:stopped']);
+  });
+
+  it('passes gesture options through', async () => {
+    const { handler, state, sched, events } = setup({ gestures: { pose: false, pinch: false } });
+    track(handler, events);
+    await handler.start();
+    events.length = 0;
+    state.next = [gestureRaw({ pinch: 0.1 })];
+    await sched.tick(0);
+    expect(events).toEqual(['enter:hand-1', 'frame']);
   });
 });
 

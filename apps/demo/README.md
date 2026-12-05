@@ -10,7 +10,13 @@ npm run dev        # from the repo root, opens http://localhost:5173
 
 Press **Start camera** and allow camera access. The page shows the mirrored camera preview
 with live hand landmarks (blue: right hand, orange: left hand; white dots are extended
-fingertips), per-hand features, FPS, the MediaPipe delegate in use, and an event log.
+fingertips), per-hand pose, active gestures and features, FPS, the MediaPipe delegate in use,
+and an event log of gesture starts, ends and taps.
+
+Gesture overlay: a green ring follows a pointing index finger, a pink dot marks a pinch (more
+opaque when tighter), a purple line joins the fingertips of a two-finger pose, a white ring
+flashes on a pinch tap, and a dashed yellow line with scale and rotation shows a two-hand zoom
+(pinch with both hands, then move them apart, together or around).
 
 Camera access requires a secure context: `localhost` works; anything else needs HTTPS. The
 MediaPipe model (about 8 MB) and WASM files are downloaded from Google and jsDelivr on first

@@ -11,6 +11,25 @@ export type {
 } from './scheduler';
 export type { SmoothingOptions } from './pipeline/one-euro';
 export type { FrameProcessorOptions } from './pipeline/processor';
+export type {
+  GestureEnd,
+  GestureEventMap,
+  GestureOptions,
+  HandGestureEvent,
+  HandPointerEndEvent,
+  HandPointerEvent,
+  PinchEndEvent,
+  PinchEvent,
+  PinchOptions,
+  PinchTapEvent,
+  Pose,
+  PoseChangeEvent,
+  PoseOptions,
+  TwoFingerEndEvent,
+  TwoFingerEvent,
+  ZoomEndEvent,
+  ZoomEvent,
+} from './gestures/types';
 
 export { Emitter } from './emitter';
 export type { EmitterOptions, Listener, ListenerErrorHandler, Unsubscribe } from './emitter';

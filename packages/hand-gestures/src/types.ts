@@ -1,5 +1,6 @@
 import type { FingerName, Point3 } from './geometry';
 import type { HandlerError } from './errors';
+import type { GestureEventMap } from './gestures/types';
 
 /** Which hand: always the user's real hand, regardless of camera mirroring (ADR-0007). */
 export type Handedness = 'left' | 'right';
@@ -167,11 +168,11 @@ export interface HandlerErrorEvent extends BaseEvent {
 }
 
 /**
- * Events a handler emits, keyed by event type. Gesture events (pinch, pointer, zoom, ...) are
- * added here as their recognizers land (milestone M4). Custom recognizers can extend this map
- * through declaration merging or the emitter's type parameter.
+ * Events a handler emits, keyed by event type: lifecycle and presence events plus the gesture
+ * events of {@link GestureEventMap}. Custom recognizers can extend this map through
+ * declaration merging or the emitter's type parameter.
  */
-export interface HandlerEventMap {
+export interface HandlerEventMap extends GestureEventMap {
   handenter: HandPresenceEvent;
   handleave: HandPresenceEvent;
   frame: FrameEvent;
