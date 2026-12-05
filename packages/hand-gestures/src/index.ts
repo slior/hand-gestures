@@ -11,6 +11,18 @@ export type {
 } from './scheduler';
 export type { SmoothingOptions } from './pipeline/one-euro';
 export type { FrameProcessorOptions } from './pipeline/processor';
+export { defineRecognizer } from './recognizer';
+export type {
+  Emit,
+  Recognizer,
+  RecognizerFactory,
+  RecognizerHooks,
+  RecognizerInput,
+} from './recognizer';
+export { toBox, toElement } from './coordinates';
+export type { ObjectFit, PixelPoint, Size, ToElementOptions } from './coordinates';
+export { LowHysteresis } from './gestures/hysteresis';
+export { classifyPose } from './gestures/pose';
 export type {
   GestureEnd,
   GestureEventMap,

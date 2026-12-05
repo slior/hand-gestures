@@ -108,6 +108,34 @@ handler.stop(); // releases camera + model; start() again is allowed
 handler.dispose(); // final
 ```
 
+Custom gestures use the same pipeline ([ADR-0005](adrs/0005-gesture-recognition-approach.md)).
+`defineRecognizer(name, setup)` returns a factory; `setup(options)` returns `update` (every
+frame, after the built-in gestures, with the frame and the hands that left) and an optional
+`reset` (on `stop()`), and keeps its state in a closure. `handler.use(recognizer)` adds an
+instance and returns the same handler typed with the new events:
+
+```ts
+const wave = defineRecognizer<{ wave: WaveEvent }, { minSpeed?: number } | undefined>(
+  'wave',
+  (options = {}) => ({
+    update({ frame }, emit) {
+      /* emit('wave', { timestamp: frame.timestamp, hand }) */
+    },
+  }),
+);
+const h = createHandler({ tracker }).use(wave({ minSpeed: 2 }));
+h.on('wave', (e) => {}); // typed
+```
+
+A recognizer that throws is reported as an `error` event with code `recognizer-failed`; the
+other recognizers and the frame loop keep running. Building blocks for custom recognizers are
+exported too: `LowHysteresis` (enter/exit thresholds with a minimum duration) and
+`classifyPose`.
+
+For development, `createDebugOverlay(handler, canvas)` from `hand-gestures/debug` draws
+landmarks, hand ids, handedness, pose and active gestures on a canvas laid over the video.
+`toElement(point, element)` maps any normalized point to CSS pixels of an element (section 4).
+
 Lifecycle states: `idle → starting → running ⇄ paused → stopped`, and `disposed` after `dispose()`. Errors (permission denied,
 no camera, model load failure, unsupported browser) are emitted as `error` events with a typed
 `code` and also reject the `start()` promise. The library never calls `alert` or logs per frame.

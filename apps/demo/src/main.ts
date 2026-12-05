@@ -1,9 +1,9 @@
 import './style.css';
 import { FINGERS, createHandler, isHandlerError } from 'hand-gestures';
 import type { Hand, HandlerStatus, Pose } from 'hand-gestures';
+import { createDebugOverlay } from 'hand-gestures/debug';
 import { createMediaPipeTracker } from 'hand-gestures/mediapipe';
-import { drawGestures, drawHands, fitCanvas } from './draw';
-import type { GestureView } from './draw';
+import { swipe } from './swipe';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const video = $<HTMLVideoElement>('video');
@@ -14,11 +14,13 @@ const placeholder = $('placeholder');
 const statsEl = $('stats');
 const handsEl = $('hands');
 const logEl = $('log');
-const ctx = canvas.getContext('2d')!;
 
 const tracker = createMediaPipeTracker();
 // Passing our own (empty) <video> makes the library attach the camera to it, so we can show it.
-const handler = createHandler({ tracker, video });
+// `use()` adds the example custom recognizer and types its `swipe` event.
+const handler = createHandler({ tracker, video }).use(swipe());
+// Landmarks, labels and active gestures, drawn by the library's debug overlay.
+createDebugOverlay(handler, canvas);
 
 // --- events -------------------------------------------------------------------------------
 
@@ -43,71 +45,69 @@ handler.on('error', ({ error }) => log(`error ${error.code}: ${error.message}`))
 // --- gestures ------------------------------------------------------------------------------
 
 const poses = new Map<string, Pose>();
-const view: GestureView = {
-  pinches: new Map(),
-  pointers: new Map(),
-  twoFingers: new Map(),
-  taps: [],
-};
+/** Active continuous gestures per hand id, for the side panel. */
+const active = new Map<string, Set<string>>();
 const ms = (duration: number) => `${Math.round(duration)}ms`;
 const ended = (cancelled: boolean) => (cancelled ? ' (cancelled)' : '');
+
+function setActive(hand: Hand, gesture: string, on: boolean): void {
+  const set = active.get(hand.id) ?? new Set();
+  if (on) set.add(gesture);
+  else set.delete(gesture);
+  active.set(hand.id, set);
+}
 
 handler.on('posechange', ({ hand, pose }) => {
   poses.set(hand.id, pose);
   log(`posechange ${hand.id} ${pose}`);
 });
-handler.on('handleave', ({ hand }) => poses.delete(hand.id));
+handler.on('handleave', ({ hand }) => {
+  poses.delete(hand.id);
+  active.delete(hand.id);
+});
 
 handler.on('pinchstart', (e) => {
-  view.pinches.set(e.hand.id, e);
+  setActive(e.hand, 'pinch', true);
   log(`pinchstart ${e.hand.id}`);
 });
-handler.on('pinchmove', (e) => view.pinches.set(e.hand.id, e));
 handler.on('pinchend', (e) => {
-  view.pinches.delete(e.hand.id);
+  setActive(e.hand, 'pinch', false);
   log(`pinchend ${e.hand.id} ${ms(e.duration)}${ended(e.cancelled)}`);
 });
-handler.on('pinchtap', (e) => {
-  view.taps.push({ position: e.position, timestamp: e.timestamp });
-  log(`pinchtap ${e.hand.id}`);
-});
+handler.on('pinchtap', (e) => log(`pinchtap ${e.hand.id}`));
 
 handler.on('pointerstart', (e) => {
-  view.pointers.set(e.hand.id, e);
+  setActive(e.hand, 'pointer', true);
   log(`pointerstart ${e.hand.id}`);
 });
-handler.on('pointermove', (e) => view.pointers.set(e.hand.id, e));
 handler.on('pointerend', (e) => {
-  view.pointers.delete(e.hand.id);
+  setActive(e.hand, 'pointer', false);
   log(`pointerend ${e.hand.id} ${ms(e.duration)}${ended(e.cancelled)}`);
 });
 
 handler.on('twofingerstart', (e) => {
-  view.twoFingers.set(e.hand.id, e);
+  setActive(e.hand, 'two-finger', true);
   log(`twofingerstart ${e.hand.id}`);
 });
-handler.on('twofingermove', (e) => view.twoFingers.set(e.hand.id, e));
 handler.on('twofingerend', (e) => {
-  view.twoFingers.delete(e.hand.id);
+  setActive(e.hand, 'two-finger', false);
   log(`twofingerend ${e.hand.id} ${ms(e.duration)}${ended(e.cancelled)}`);
 });
 
 handler.on('zoomstart', (e) => {
-  view.zoom = e;
+  for (const hand of e.hands) setActive(hand, 'zoom', true);
   log(`zoomstart ${e.hands[0].id} + ${e.hands[1].id}`);
 });
-handler.on('zoom', (e) => (view.zoom = e));
 handler.on('zoomend', (e) => {
-  delete view.zoom;
+  for (const hand of e.hands) setActive(hand, 'zoom', false);
   log(`zoomend ×${e.scale.toFixed(2)} ${deg(e.rotation)}${ended(e.cancelled)}`);
 });
+
+handler.on('swipe', (e) => log(`swipe ${e.hand.id} ${e.direction} (${e.speed.toFixed(1)}/s)`));
 
 let frames = 0;
 handler.on('frame', ({ frame }) => {
   frames++;
-  fitCanvas(canvas);
-  drawHands(ctx, frame.hands);
-  drawGestures(ctx, view, frame.timestamp);
   renderHands(frame.hands);
 });
 
@@ -127,16 +127,11 @@ function renderHands(hands: readonly Hand[]): void {
       const extended = FINGERS.filter((n) => f.fingers[n].extended).join(', ') || 'none';
       const thumb = f.fingers.thumb;
       // Thumb counts as extended when bend < 57° and reach > 1 (see pipeline/features.ts).
-      const active = [
-        view.pinches.has(hand.id) && 'pinch',
-        view.pointers.has(hand.id) && 'pointer',
-        view.twoFingers.has(hand.id) && 'two-finger',
-        view.zoom?.hands.some((h) => h.id === hand.id) && 'zoom',
-      ].filter(Boolean);
+      const gestures = [...(active.get(hand.id) ?? [])];
       const lines = [
         `${hand.id} ${hand.handedness}`,
         `pose: ${poses.get(hand.id) ?? '-'}`,
-        `gestures: ${active.join(', ') || 'none'}`,
+        `gestures: ${gestures.join(', ') || 'none'}`,
         `extended: ${extended}`,
         `pinch: ${f.pinchDistance.toFixed(2)}`,
         `thumb: bend ${deg(thumb.bend)}, reach ${thumb.reach.toFixed(2)}, ${thumb.extended ? 'extended' : 'not extended'}`,
@@ -179,8 +174,7 @@ video.addEventListener('loadedmetadata', () => {
 toggle.addEventListener('click', async () => {
   if (handler.status === 'running' || handler.status === 'paused') {
     handler.stop();
-    view.taps.length = 0;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    active.clear();
     handsEl.replaceChildren();
     return;
   }

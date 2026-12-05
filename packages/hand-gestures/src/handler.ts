@@ -4,6 +4,7 @@ import { HandlerError, isHandlerError } from './errors';
 import { createGestureEngine } from './gestures/engine';
 import type { GestureEmission, GestureOptions } from './gestures/types';
 import type { FrameProcessorOptions } from './pipeline/processor';
+import type { Emit, Recognizer } from './recognizer';
 import { createFrameProcessor } from './pipeline/processor';
 import type { FrameSchedulerFactory, FrameScheduler } from './scheduler';
 import { createFrameScheduler } from './scheduler';
@@ -42,8 +43,11 @@ export interface HandlerOptions extends FrameProcessorOptions {
   readonly scheduler?: FrameSchedulerFactory;
 }
 
-/** A hand-gesture handler instance (ADR-0006). */
-export interface Handler {
+/**
+ * A hand-gesture handler instance (ADR-0006). `Events` grows with every custom recognizer
+ * added through {@link Handler.use}.
+ */
+export interface Handler<Events extends HandlerEventMap = HandlerEventMap> {
   /** Current lifecycle status. */
   readonly status: HandlerStatus;
   /** The video being analyzed, once started. */
@@ -51,14 +55,17 @@ export interface Handler {
   /** The most recent frame, or `undefined` before the first one. */
   readonly lastFrame: HandFrame | undefined;
   /** Adds a listener. Returns a function that removes it. */
-  on<K extends keyof HandlerEventMap>(type: K, listener: Listener<HandlerEventMap[K]>): Unsubscribe;
+  on<K extends keyof Events>(type: K, listener: Listener<Events[K]>): Unsubscribe;
   /** Adds a one-time listener. Returns a function that removes it. */
-  once<K extends keyof HandlerEventMap>(
-    type: K,
-    listener: Listener<HandlerEventMap[K]>,
-  ): Unsubscribe;
+  once<K extends keyof Events>(type: K, listener: Listener<Events[K]>): Unsubscribe;
   /** Removes a listener. */
-  off<K extends keyof HandlerEventMap>(type: K, listener: Listener<HandlerEventMap[K]>): void;
+  off<K extends keyof Events>(type: K, listener: Listener<Events[K]>): void;
+  /**
+   * Adds a custom recognizer (see `defineRecognizer`). It runs on every frame after the
+   * built-in gestures, in the order added. Returns this handler, typed with the recognizer's
+   * events. Adding the same instance twice does nothing.
+   */
+  use<E extends object>(recognizer: Recognizer<E>): Handler<Events & E>;
   /**
    * Opens the video (asking for camera permission if needed), loads the tracker and starts
    * processing. Resolves when running. Rejects with a {@link HandlerError} (also emitted as
@@ -74,6 +81,8 @@ export interface Handler {
   /** Stops and removes all listeners. The instance cannot be used afterwards. */
   dispose(): void;
 }
+
+type AnyRecognizer = Recognizer<Record<string, unknown>>;
 
 function now(): number {
   return typeof performance === 'undefined' ? Date.now() : performance.now();
@@ -98,6 +107,9 @@ export function createHandler(options: HandlerOptions): Handler {
   const autoPause = options.autoPause ?? true;
   const processor = createFrameProcessor(options);
   const gestures = createGestureEngine(options.gestures);
+  const recognizers: AnyRecognizer[] = [];
+  // Custom recognizers emit event types the built-in map does not know.
+  const emitCustom = emitter.emit.bind(emitter) as unknown as Emit<Record<string, unknown>>;
 
   let status: HandlerStatus = 'idle';
   let source: VideoSource | undefined;
@@ -130,6 +142,20 @@ export function createHandler(options: HandlerOptions): Handler {
     for (const { type, event } of emissions) emitter.emit(type, event as never);
   }
 
+  function runRecognizers(run: (recognizer: AnyRecognizer) => void): void {
+    for (const recognizer of recognizers) {
+      try {
+        run(recognizer);
+      } catch (error) {
+        emitError(
+          new HandlerError('recognizer-failed', `Recognizer "${recognizer.name}" failed`, {
+            cause: error,
+          }),
+        );
+      }
+    }
+  }
+
   function emitLeaves(hands: readonly Hand[], timestamp: number): void {
     for (const hand of hands) emitter.emit('handleave', { timestamp, hand });
   }
@@ -157,6 +183,7 @@ export function createHandler(options: HandlerOptions): Handler {
     for (const hand of entered) emitter.emit('handenter', { timestamp, hand });
     // Gestures of hands that left end before their handleave.
     emitGestures(gestures.update(frame, left));
+    runRecognizers((r) => r.update({ frame, left }, emitCustom));
     emitLeaves(left, timestamp);
     emitter.emit('frame', { timestamp, frame });
   }
@@ -181,6 +208,7 @@ export function createHandler(options: HandlerOptions): Handler {
   function endHands(): void {
     const timestamp = now();
     emitGestures(gestures.reset(timestamp));
+    runRecognizers((r) => r.reset?.(timestamp, emitCustom));
     emitLeaves(processor.reset(), timestamp);
     lastFrame = undefined;
   }
@@ -226,6 +254,14 @@ export function createHandler(options: HandlerOptions): Handler {
     on: (type, listener) => emitter.on(type, listener),
     once: (type, listener) => emitter.once(type, listener),
     off: (type, listener) => emitter.off(type, listener),
+
+    use(recognizer) {
+      assertUsable('use');
+      const r = recognizer as unknown as AnyRecognizer;
+      if (!recognizers.includes(r)) recognizers.push(r);
+      // Same instance; only the static type gains the recognizer's events.
+      return handler as never;
+    },
 
     async start() {
       assertUsable('start');

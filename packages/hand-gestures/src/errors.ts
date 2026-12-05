@@ -10,6 +10,8 @@ export type HandlerErrorCode =
   | 'unsupported'
   /** The tracker threw while processing a frame. */
   | 'tracker-failed'
+  /** A custom recognizer threw. Reported, but never stops the pipeline. */
+  | 'recognizer-failed'
   /** An event listener threw. Reported, but never stops the pipeline. */
   | 'listener-error'
   /** The method is not allowed in the current lifecycle state. */
