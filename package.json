@@ -1,0 +1,36 @@
+{
+  "name": "handler-monorepo",
+  "private": true,
+  "description": "Monorepo for the Handler browser hand-gesture library and its demo apps.",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20.19",
+    "npm": ">=11"
+  },
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "build:lib": "npm run build -w handler-gestures",
+    "dev": "npm run dev -w handler-demo",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check:package": "npm run check:package -w handler-gestures",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "npm run build:lib && npm run check:package && changeset publish"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^3.1.0",
+    "@eslint/js": "^10.0.0",
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0"
+  }
+}

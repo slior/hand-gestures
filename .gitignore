@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.vite/
+.DS_Store
+*.log
+.env
+.env.*
+!.env.example
+# Locally downloaded MediaPipe models / wasm (fetched by scripts, not committed)
+apps/demo/public/mediapipe/
