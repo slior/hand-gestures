@@ -1,0 +1,157 @@
+import type { FingerName, Point3 } from './geometry';
+import type { HandlerError } from './errors';
+
+/** Which hand: always the user's real hand, regardless of camera mirroring (ADR-0007). */
+export type Handedness = 'left' | 'right';
+
+/**
+ * One hand landmark. For image landmarks `x` and `y` are normalized to `[0, 1]` (origin top
+ * left, `y` down) and `z` is relative depth; for world landmarks all three are in meters.
+ */
+export type Landmark = Point3;
+
+/** The 21 landmarks of one hand, indexed by {@link LANDMARK}. */
+export type Landmarks = readonly Landmark[];
+
+/**
+ * A hand as reported by a {@link HandTracker}, before normalization, identity tracking and
+ * smoothing. Coordinates are as the tracker sees the input image (not mirrored).
+ */
+export interface RawHand {
+  /** 21 image landmarks. */
+  readonly landmarks: Landmarks;
+  /** 21 world landmarks in meters, hand-centered, if the tracker provides them. */
+  readonly worldLandmarks?: Landmarks;
+  /** The user's real hand, as the tracker reports it. */
+  readonly handedness: Handedness;
+  /** Detection confidence, `0`..`1`. */
+  readonly score: number;
+}
+
+/** Per-finger state derived from landmarks. */
+export interface FingerFeatures {
+  /** `true` when the finger is extended (straight), `false` when curled. */
+  readonly extended: boolean;
+  /** How curled the finger is: `0` straight .. `1` fully curled. */
+  readonly curl: number;
+  /** Fingertip position. */
+  readonly tip: Landmark;
+}
+
+/**
+ * Measurements derived from a hand's landmarks (computed by the pipeline, milestone M2).
+ * Distances are in hand-scale units: divided by {@link HandFeatures.handScale}.
+ */
+export interface HandFeatures {
+  /** Hand size in normalized image units (wrist to middle-finger MCP). */
+  readonly handScale: number;
+  /** Center of the palm. */
+  readonly palmCenter: Landmark;
+  /** Thumb tip to index tip distance in hand-scale units. Small means pinching. */
+  readonly pinchDistance: number;
+  /** Per-finger state. */
+  readonly fingers: Readonly<Record<FingerName, FingerFeatures>>;
+}
+
+/** A tracked hand as the library exposes it to apps. */
+export interface Hand {
+  /** Stable id while the hand stays in view, e.g. `"hand-3"`. */
+  readonly id: string;
+  /** The user's real hand (ADR-0007). */
+  readonly handedness: Handedness;
+  /** 21 landmarks in library coordinates (normalized, mirrored per options), smoothed. */
+  readonly landmarks: Landmarks;
+  /** 21 world landmarks in meters, if available. */
+  readonly worldLandmarks?: Landmarks;
+  /** Detection confidence, `0`..`1`. */
+  readonly score: number;
+  /** Derived measurements; present once the pipeline has computed them. */
+  readonly features?: HandFeatures;
+}
+
+/** All hands seen in one processed video frame. */
+export interface HandFrame {
+  /** Frame time in milliseconds (same clock as `performance.now()`). */
+  readonly timestamp: number;
+  /** Hands in view, at most two. */
+  readonly hands: readonly Hand[];
+}
+
+/** Image sources a tracker can read a frame from. */
+export type FrameSource =
+  | HTMLVideoElement
+  | HTMLCanvasElement
+  | HTMLImageElement
+  | ImageBitmap
+  | OffscreenCanvas
+  | ImageData
+  | VideoFrame;
+
+/** What the pipeline passes to {@link HandTracker.detect} for each frame. */
+export interface TrackerInput {
+  /** The frame to analyze. Replay and test trackers may ignore it. */
+  readonly source?: FrameSource;
+  /** Frame time in milliseconds; must increase between calls. */
+  readonly timestamp: number;
+}
+
+/**
+ * Turns video frames into raw hands. The library's only contact with a hand-tracking model
+ * (ADR-0004). Implementations: MediaPipe (`hand-gestures/mediapipe`), replay (tests).
+ */
+export interface HandTracker {
+  /** Short name for logs and errors, e.g. `"mediapipe"`. */
+  readonly name: string;
+  /** Loads the model and any assets. Called by `start()`; may be called again after `dispose()`. */
+  init(): Promise<void>;
+  /** Detects hands in one frame. */
+  detect(input: TrackerInput): readonly RawHand[] | Promise<readonly RawHand[]>;
+  /** Releases the model and any resources. */
+  dispose(): void;
+}
+
+/** Lifecycle states of a handler instance (ADR-0006). */
+export type HandlerStatus = 'idle' | 'starting' | 'running' | 'paused' | 'stopped' | 'disposed';
+
+/** Fields every event carries. */
+export interface BaseEvent {
+  /** Time of the frame that produced the event, in milliseconds. */
+  readonly timestamp: number;
+}
+
+/** A hand entered or left the view. */
+export interface HandPresenceEvent extends BaseEvent {
+  readonly hand: Hand;
+}
+
+/** Every processed frame, for apps that want raw data. */
+export interface FrameEvent extends BaseEvent {
+  readonly frame: HandFrame;
+}
+
+/** The handler's lifecycle status changed. */
+export interface StatusChangeEvent extends BaseEvent {
+  readonly status: HandlerStatus;
+  readonly previous: HandlerStatus;
+}
+
+/** Something went wrong; also rejects `start()` when it happens during startup. */
+export interface HandlerErrorEvent extends BaseEvent {
+  readonly error: HandlerError;
+}
+
+/**
+ * Events a handler emits, keyed by event type. Gesture events (pinch, pointer, zoom, ...) are
+ * added here as their recognizers land (milestone M4). Custom recognizers can extend this map
+ * through declaration merging or the emitter's type parameter.
+ */
+export interface HandlerEventMap {
+  handenter: HandPresenceEvent;
+  handleave: HandPresenceEvent;
+  frame: FrameEvent;
+  statuschange: StatusChangeEvent;
+  error: HandlerErrorEvent;
+}
+
+/** Event type names of {@link HandlerEventMap}. */
+export type HandlerEventType = keyof HandlerEventMap;

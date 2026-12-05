@@ -7,7 +7,6 @@ export default defineConfig({
     // with a `// @vitest-environment jsdom` comment.
     environment: 'node',
     include: ['test/**/*.test.ts'],
-    passWithNoTests: true, // scaffolding phase; remove once tests exist
     coverage: { provider: 'v8', include: ['src/**'] },
   },
 });
