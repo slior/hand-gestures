@@ -1,6 +1,6 @@
 # ADR-0011: Model and WASM asset loading: CDN by default, self-hostable
 
-- Status: Accepted
+- Status: Accepted; default `wasmBaseUrl` superseded by [ADR-0014](./0014-pinned-mediapipe-wasm-version.md)
 - Assumes: [ADR-0003](./0003-hand-tracking-runtime.md), [ADR-0004](./0004-tracker-adapter.md)
 - Supersedes: none
 - Date: 2026-12-05

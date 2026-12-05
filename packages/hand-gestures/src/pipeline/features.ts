@@ -15,10 +15,8 @@ import type { FingerFeatures, Hand, HandFeatures, Landmarks, TwoHandFeatures } f
 
 /** Curl below which a (non-thumb) finger counts as extended. */
 const EXTENDED_CURL = 0.4;
-/** Thumb: total joint bend (radians) below which it can count as extended. */
-const THUMB_EXTENDED_BEND = 1.0;
-/** Thumb: tip to index-MCP distance (hand-scale units) above which it can count as extended. */
-const THUMB_EXTENDED_REACH = 0.6;
+/** Thumb: total bend at its MCP and IP joints (radians) below which it counts as straight. */
+const THUMB_STRAIGHT_BEND = 1.0;
 
 const ZERO: Point3 = { x: 0, y: 0, z: 0 };
 
@@ -49,11 +47,9 @@ export function palmCenter(landmarks: Landmarks): Point3 {
   );
 }
 
-function fingerState(
-  landmarks: Landmarks,
-  finger: FingerName,
-  size: number,
-): { extended: boolean; curl: number } {
+type FingerState = Omit<FingerFeatures, 'tip' | 'tipVelocity'>;
+
+function fingerState(landmarks: Landmarks, finger: FingerName): FingerState {
   const [a, b, c, tipIndex] = FINGER_CHAINS[finger];
   const p0 = at(landmarks, a);
   const p1 = at(landmarks, b);
@@ -62,10 +58,14 @@ function fingerState(
   const wrist = at(landmarks, LANDMARK.WRIST);
 
   if (finger === 'thumb') {
+    // Bend at the thumb's MCP and IP joints.
     const bend = Math.PI - angleAt(p0, p1, p2) + (Math.PI - angleAt(p1, p2, tip));
-    const reach = distance(tip, at(landmarks, LANDMARK.INDEX_MCP)) / size;
+    // Points away from the palm when the tip is farther from the pinky MCP than the IP
+    // joint is. A ratio, so independent of hand size and camera distance.
+    const pinkyMcp = at(landmarks, LANDMARK.PINKY_MCP);
+    const reach = distance(tip, pinkyMcp) / Math.max(distance(p2, pinkyMcp), 1e-6);
     const curl = Math.min(1, Math.max(0, bend / (Math.PI / 2)));
-    return { extended: bend < THUMB_EXTENDED_BEND && reach > THUMB_EXTENDED_REACH, curl };
+    return { extended: bend < THUMB_STRAIGHT_BEND && reach > 1, curl, bend, reach };
   }
 
   // Bend at MCP (relative to the wrist), PIP and DIP. Straight: ~0; fist: ~π or more.
@@ -77,8 +77,8 @@ function fingerState(
   const curl = Math.min(1, Math.max(0, bend / Math.PI));
   // A finger pointing at the camera looks short but straight; also require the tip to be
   // farther from the wrist than the PIP joint.
-  const reachesOut = distance(wrist, tip) > distance(wrist, p1);
-  return { extended: curl < EXTENDED_CURL && reachesOut, curl };
+  const reach = distance(wrist, tip) / Math.max(distance(wrist, p1), 1e-6);
+  return { extended: curl < EXTENDED_CURL && reach > 1, curl, bend, reach };
 }
 
 /** Previous observation of a hand, for velocities. */
@@ -109,10 +109,8 @@ export function computeHandFeatures(
   const fingers = {} as Record<FingerName, FingerFeatures>;
   for (const finger of FINGERS) {
     const tip = at(landmarks, FINGER_CHAINS[finger][3]);
-    const { extended, curl } = fingerState(landmarks, finger, size);
     fingers[finger] = {
-      extended,
-      curl,
+      ...fingerState(landmarks, finger),
       tip,
       tipVelocity: velocity(tip, history?.tips[finger], dt),
     };

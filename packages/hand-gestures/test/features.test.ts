@@ -39,6 +39,33 @@ describe('computeHandFeatures', () => {
     expect(extendedFingers(['thumb', 'ring', 'pinky'])).toEqual(['index', 'middle']);
   });
 
+  it('a short, outward thumb counts as extended (not just a far-reaching one)', () => {
+    const { landmarks } = syntheticHand();
+    const chain = [LANDMARK.THUMB_CMC, LANDMARK.THUMB_MCP, LANDMARK.THUMB_IP, LANDMARK.THUMB_TIP];
+    const cmc = landmarks[LANDMARK.THUMB_CMC]!;
+    // Halve the thumb's length toward its base: the tip ends up close to the index knuckle.
+    const short = landmarks.map((p, i) =>
+      chain.includes(i as (typeof chain)[number])
+        ? { x: cmc.x + (p.x - cmc.x) * 0.5, y: cmc.y + (p.y - cmc.y) * 0.5, z: p.z }
+        : p,
+    );
+    const thumb = computeHandFeatures(short, 0).fingers.thumb;
+    expect(thumb.extended).toBe(true);
+    expect(thumb.reach).toBeGreaterThan(1);
+    expect(thumb.bend).toBeLessThan(0.2);
+  });
+
+  it('exposes bend and reach for every finger', () => {
+    const open = computeHandFeatures(syntheticHand().landmarks, 0).fingers;
+    const fist = computeHandFeatures(syntheticHand({ curled: [...FINGERS] }).landmarks, 0).fingers;
+    for (const f of FINGERS) {
+      expect(open[f].reach, f).toBeGreaterThan(1);
+      expect(fist[f].reach, f).toBeLessThan(1);
+    }
+    // The synthetic curled thumb rotates across the palm without bending, so skip it here.
+    for (const f of FINGERS.slice(1)) expect(open[f].bend, f).toBeLessThan(fist[f].bend);
+  });
+
   it('works for left and right hands', () => {
     const { landmarks } = syntheticHand({ handedness: 'left', curled: ['ring', 'pinky'] });
     const { fingers } = computeHandFeatures(landmarks, 0);

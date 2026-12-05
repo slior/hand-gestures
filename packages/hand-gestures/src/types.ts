@@ -34,6 +34,14 @@ export interface FingerFeatures {
   readonly extended: boolean;
   /** How curled the finger is: `0` straight .. `1` fully curled. */
   readonly curl: number;
+  /** Total bend of the finger's joints in radians: about `0` when straight. */
+  readonly bend: number;
+  /**
+   * How far the tip reaches out, as a ratio. Fingers: wrist-to-tip over wrist-to-PIP. Thumb:
+   * tip-to-pinky-MCP over IP-to-pinky-MCP. Above `1` means the finger points away from the
+   * palm.
+   */
+  readonly reach: number;
   /** Fingertip position. */
   readonly tip: Landmark;
   /** Fingertip velocity in normalized units per second. */

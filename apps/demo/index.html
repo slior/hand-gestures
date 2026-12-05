@@ -3,10 +3,31 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Handler demo</title>
+    <title>hand-gestures demo</title>
   </head>
   <body>
-    <main id="app"></main>
+    <header>
+      <h1>hand-gestures</h1>
+      <button id="toggle" type="button">Start camera</button>
+      <span id="status" role="status">idle</span>
+    </header>
+    <main>
+      <section class="stage" id="stage">
+        <video id="video" muted playsinline autoplay></video>
+        <canvas id="overlay"></canvas>
+        <p class="placeholder" id="placeholder">
+          Press “Start camera”. Video stays on this device; only the model is downloaded.
+        </p>
+      </section>
+      <aside>
+        <h2>Stats</h2>
+        <dl id="stats"></dl>
+        <h2>Hands</h2>
+        <ul id="hands"></ul>
+        <h2>Events</h2>
+        <ol id="log"></ol>
+      </aside>
+    </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
