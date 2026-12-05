@@ -1,6 +1,6 @@
 # Implementation plan: library (`packages/hand-gestures`)
 
-Status: draft for review. Not started. Read with [architecture.md](./architecture.md).
+Status: M0 to M5 done; M6 (docs and release prep) in review. Read with [architecture.md](./architecture.md).
 Each milestone ends in a working, tested state and a changeset.
 
 ## M0. Tooling ready
@@ -11,7 +11,7 @@ Each milestone ends in a working, tested state and a changeset.
 - Verify the empty build: `npm run build:lib` produces `dist/{index,mediapipe,debug}.{js,d.ts}`;
   `npm run check:package` passes publint and attw.
 - CI (GitHub Actions, only once a remote exists): install, lint, typecheck, test, build,
-  package checks, on Node 20 and 24.
+  package checks, on Node 22 and 24.
 
 **Done when:** CI-equivalent commands pass locally on an empty package.
 

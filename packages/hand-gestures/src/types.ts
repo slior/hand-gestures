@@ -148,22 +148,27 @@ export interface BaseEvent {
 
 /** A hand entered or left the view. */
 export interface HandPresenceEvent extends BaseEvent {
+  /** The hand; for `handleave`, as last seen. */
   readonly hand: Hand;
 }
 
 /** Every processed frame, for apps that want raw data. */
 export interface FrameEvent extends BaseEvent {
+  /** All hands in this frame. */
   readonly frame: HandFrame;
 }
 
 /** The handler's lifecycle status changed. */
 export interface StatusChangeEvent extends BaseEvent {
+  /** The new status. */
   readonly status: HandlerStatus;
+  /** The status before the change. */
   readonly previous: HandlerStatus;
 }
 
 /** Something went wrong; also rejects `start()` when it happens during startup. */
 export interface HandlerErrorEvent extends BaseEvent {
+  /** What went wrong; check `error.code`. */
   readonly error: HandlerError;
 }
 
@@ -173,10 +178,18 @@ export interface HandlerErrorEvent extends BaseEvent {
  * declaration merging or the emitter's type parameter.
  */
 export interface HandlerEventMap extends GestureEventMap {
+  /** A hand appeared. */
   handenter: HandPresenceEvent;
+  /**
+   * A hand disappeared (missing longer than `handLossGraceMs`). Its gestures have already
+   * ended.
+   */
   handleave: HandPresenceEvent;
+  /** Every processed frame, after all gesture events of that frame. */
   frame: FrameEvent;
+  /** The lifecycle status changed. */
   statuschange: StatusChangeEvent;
+  /** Something failed; the handler keeps running unless the status says otherwise. */
   error: HandlerErrorEvent;
 }
 

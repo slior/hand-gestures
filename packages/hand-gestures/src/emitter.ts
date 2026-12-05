@@ -7,6 +7,7 @@ export type Unsubscribe = () => void;
 /** Called when a listener throws. */
 export type ListenerErrorHandler<Events> = (error: unknown, type: keyof Events) => void;
 
+/** Options for {@link Emitter}. */
 export interface EmitterOptions<Events> {
   /**
    * Called when a listener throws. The other listeners still run. Defaults to the

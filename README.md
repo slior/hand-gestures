@@ -4,7 +4,13 @@ Browser hand-gesture recognition as a small, reusable TypeScript library, plus d
 built on top of it. Background on how gestures are derived from hand landmarks:
 [docs/research/gesture-heuristics.md](docs/research/gesture-heuristics.md).
 
-**Status:** scaffolding and planning. No library or demo code is implemented yet.
+Repository: [github.com/slior/hand-gestures](https://github.com/slior/hand-gestures).
+
+**Status:** the library is feature complete for `0.1.0` (milestones M0 to M6 in
+[docs/plan-library.md](docs/plan-library.md)) and not published to npm yet. The demo is a
+gesture playground with a debug overlay, live tuning and an example custom gesture. Library
+usage and API: [packages/hand-gestures/README.md](packages/hand-gestures/README.md).
+Configuration reference: [docs/configuration.md](docs/configuration.md).
 
 ## Layout
 
@@ -38,3 +44,11 @@ npm run changeset    # describe a library change for the next release
 - Package name `hand-gestures`, MIT license. Not published to npm yet ([ADR-0010](docs/adrs/0010-versioning-and-release.md)).
 - Demo: Vite + plain TypeScript ([ADR-0012](docs/adrs/0012-demo-app-stack.md)).
 - v1 gesture set: see [architecture section 6](docs/architecture.md#6-gesture-catalog-v1).
+
+## Releasing (on hold)
+
+Publishing waits for Lior's go-ahead ([ADR-0010](docs/adrs/0010-versioning-and-release.md)).
+The pending changesets in `.changeset/` add up to `0.1.0`. When it is time:
+
+1. `npm run version-packages` bumps the version and writes `CHANGELOG.md`; commit that.
+2. Publish from CI with `npm run release` (build, package checks, `changeset publish`).

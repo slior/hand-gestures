@@ -17,10 +17,13 @@ export interface LandmarkFixture {
 
 /** One recorded frame. */
 export interface FixtureFrame {
+  /** Frame time in milliseconds. */
   readonly timestamp: number;
+  /** Hands the tracker reported in this frame. */
   readonly hands: readonly RawHand[];
 }
 
+/** Options for `createReplayTracker`. */
 export interface ReplayTrackerOptions {
   /**
    * How `detect()` picks the frame to return:

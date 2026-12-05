@@ -3,11 +3,15 @@ export type FrameCallback = (timestamp: number) => void | Promise<void>;
 
 /** Drives the processing loop. */
 export interface FrameScheduler {
+  /** Starts calling `onFrame`. */
   start(): void;
+  /** Stops calling `onFrame`; a frame in progress still finishes. */
   stop(): void;
+  /** `true` between `start()` and `stop()`. */
   readonly running: boolean;
 }
 
+/** What a {@link FrameSchedulerFactory} receives. */
 export interface FrameSchedulerOptions {
   /** Video to pull frames from. */
   readonly video: HTMLVideoElement;

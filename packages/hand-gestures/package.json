@@ -12,6 +12,13 @@
     "browser"
   ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/slior/hand-gestures.git",
+    "directory": "packages/hand-gestures"
+  },
+  "homepage": "https://github.com/slior/hand-gestures/tree/main/packages/hand-gestures#readme",
+  "bugs": "https://github.com/slior/hand-gestures/issues",
   "type": "module",
   "sideEffects": false,
   "exports": {

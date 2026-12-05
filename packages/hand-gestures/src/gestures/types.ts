@@ -7,12 +7,15 @@ export type Pose = 'open' | 'fist' | 'point' | 'two-finger' | 'pinch' | 'thumbs-
 
 /** An event about one hand. */
 export interface HandGestureEvent extends BaseEvent {
+  /** The hand making the gesture, as of this frame. */
   readonly hand: Hand;
 }
 
 /** The stable pose of a hand changed. */
 export interface PoseChangeEvent extends HandGestureEvent {
+  /** The new stable pose. */
   readonly pose: Pose;
+  /** The pose before, or `undefined` for a hand's first pose. */
   readonly previous: Pose | undefined;
 }
 
@@ -37,11 +40,14 @@ export interface PinchEvent extends HandGestureEvent {
   readonly strength: number;
 }
 
+/** The pinch ended: released, or `cancelled`. */
 export interface PinchEndEvent extends PinchEvent, GestureEnd {}
 
 /** A short pinch and release without much movement: an "air click". */
 export interface PinchTapEvent extends HandGestureEvent {
+  /** Where the pinch started. */
   readonly position: Point3;
+  /** How long the pinch lasted, ms. */
   readonly duration: number;
 }
 
@@ -55,6 +61,7 @@ export interface HandPointerEvent extends HandGestureEvent {
   readonly velocity: Point3;
 }
 
+/** The pointer ended: the hand changed pose, started pinching, or `cancelled`. */
 export interface HandPointerEndEvent extends HandPointerEvent, GestureEnd {}
 
 /** Two-finger tracking: index and middle fingertips of one hand. */
@@ -69,6 +76,7 @@ export interface TwoFingerEvent extends HandGestureEvent {
   readonly spread: number;
 }
 
+/** Two-finger tracking ended: the hand changed pose, or `cancelled`. */
 export interface TwoFingerEndEvent extends TwoFingerEvent, GestureEnd {}
 
 /** Two hands pinching: zoom, rotate and pan. */
@@ -85,23 +93,38 @@ export interface ZoomEvent extends BaseEvent {
   readonly pan: Point3;
 }
 
+/** The zoom ended: a hand released its pinch, or `cancelled`. */
 export interface ZoomEndEvent extends ZoomEvent, GestureEnd {}
 
 /** Gesture events, merged into the handler's event map. */
 export interface GestureEventMap {
+  /** A hand's stable pose changed (open, fist, point, two-finger, pinch, thumbs-up, unknown). */
   posechange: PoseChangeEvent;
+  /** Thumb and index tips came together. */
   pinchstart: PinchEvent;
+  /** Every frame while pinching. */
   pinchmove: PinchEvent;
+  /** The pinch was released or cancelled. */
   pinchend: PinchEndEvent;
+  /** A short pinch without much movement ended: an "air click". After its `pinchend`. */
   pinchtap: PinchTapEvent;
+  /** The hand started pointing with the index finger. */
   pointerstart: HandPointerEvent;
+  /** Every frame while pointing. */
   pointermove: HandPointerEvent;
+  /** Pointing ended. */
   pointerend: HandPointerEndEvent;
+  /** The hand started showing index and middle fingers. */
   twofingerstart: TwoFingerEvent;
+  /** Every frame while showing two fingers. */
   twofingermove: TwoFingerEvent;
+  /** Two-finger tracking ended. */
   twofingerend: TwoFingerEndEvent;
+  /** Both hands pinch and moved past the dead zone. */
   zoomstart: ZoomEvent;
+  /** Every frame while zooming. */
   zoom: ZoomEvent;
+  /** A hand released, or the zoom was cancelled. */
   zoomend: ZoomEndEvent;
 }
 
@@ -145,10 +168,15 @@ export interface ZoomOptions {
  * because other gestures build on them; turning them off only silences their events.
  */
 export interface GestureOptions {
+  /** Pose timing, or `false` to silence `posechange`. */
   readonly pose?: PoseOptions | false;
+  /** Pinch thresholds and tap limits, or `false` to silence pinch events. */
   readonly pinch?: PinchOptions | false;
+  /** `false` turns off one-finger pointer tracking. */
   readonly pointer?: boolean;
+  /** `false` turns off two-finger tracking. */
   readonly twoFinger?: boolean;
+  /** Zoom tuning, or `false` to turn off two-hand zoom (each hand then pinches on its own). */
   readonly zoom?: ZoomOptions | boolean;
   /** When fingers count as extended; affects every pose. */
   readonly fingers?: FingerOptions;
